@@ -45,7 +45,7 @@ with sync_playwright() as p:
         assert t.evaluate("""() => document.documentElement.scrollWidth <= innerWidth &&
           [...document.querySelectorAll('.garage .line button,.garage .line select')].every(el=>{
             const r=el.getBoundingClientRect()
-            return r.width && r.left>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1
+            return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)) && r.width && r.left>=0 && r.right<=innerWidth+1 && r.bottom<=innerHeight+1
           })"""), (w,h)
         t.locator('.garage .line button').first.tap()
         print(w,h,'OK')

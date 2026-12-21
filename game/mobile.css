@@ -110,3 +110,17 @@ dialog:has(.fullArt){width:min(98vw,145dvh);max-width:98vw;padding:6px;border-ra
  .garage .families{margin-top:0}
  .garage>h2{font-size:18px;margin:0}
 }
+
+/* Netlify injects a floating attribution over the rightmost game controls.
+   Keep it interactive in the document footer, outside the play surface. */
+#nl-badge-frame{
+ position:relative!important;display:block;margin:0 0 0 auto!important;
+}
+body:has(#nl-badge-frame) {background-color:#ffedc8}
+@media (orientation:portrait){
+ body:has(#nl-badge-frame):has(.home){background:var(--cream)}
+ body:has(#nl-badge-frame) main:has(.home){
+  height:calc(100dvh - 64px);padding-bottom:9px;
+  background:linear-gradient(var(--sky) 32%,var(--cream) 70%);
+ }
+}
