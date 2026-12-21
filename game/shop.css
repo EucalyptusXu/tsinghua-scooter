@@ -25,11 +25,6 @@
 .backGame{margin-top:20px;background:#6a469d;color:white}
 .confirm{padding:20px 0}
 .confirm img{width:105px}
-.market table{width:100%;border-spacing:0;font-size:14px}
-.market td,.market th{padding:7px 1px;border-bottom:1px solid #ddc6ae}
-.market th,.receipt{background:#ffe4a1}
-.receipt{padding:9px;border-radius:15px;line-height:1.7;font-size:13px;margin-bottom:17px}
-.receipt strong{font-size:17px}
 #aim,#permit{position:absolute;z-index:7;left:50%;transform:translateX(-50%);white-space:nowrap;background:#ffe184;border-radius:24px;font-size:14px;padding:7px 13px;border:2px solid}
 #aim{bottom:17%}
 #permit{left:2%;transform:none;top:calc(2% + 57px);padding:3px 9px;pointer-events:none;font-size:12px;animation:showPass .4s ease-out}
@@ -48,7 +43,7 @@
  .market article{padding:9px 6px;gap:5px;flex-wrap:nowrap}
  .market article img{width:clamp(44px,15vw,72px)}
  .market article button{width:auto;padding:6px 8px;font-size:12px}
- .market h3,.price,.market table,.market p{font-size:13px}
+ .market h3,.price,.market p{font-size:13px}
  .price{justify-content:flex-start}
  .market small,.price em,.shopNote{font-size:11px}
  .shelves{grid-template-columns:1fr;gap:10px}

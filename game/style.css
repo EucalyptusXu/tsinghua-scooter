@@ -27,7 +27,6 @@ h2{margin:0 0 14px}
 .cols{gap:30px;text-align:left;margin:25px 0}
 .preview{border-radius:24px;background:radial-gradient(#fff9,#fff0),#e5dcfa;text-align:center;width:38%;padding:24px 0}
 .bike{width:100%;max-width:300px}
-.plate{display:inline-block;letter-spacing:3px;background:white;padding:4px 12px;border:2px solid;border-radius:9px}
 .group{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px}
 .group button{padding:6px 10px;font-size:14px;border:2px solid #ddd4e9;box-shadow:none;background:white}
 .group .chosen{border-color:var(--purple);background:#eae0ff;color:#5a32ac}
@@ -151,13 +150,13 @@ body:has(dialog[open]) .breeze i{animation-play-state:paused}
 .models.others{grid-template-columns:repeat(2,1fr)}
 .models.frogs svg{height:clamp(54px,11vh,106px)}
 .showroom h2{margin:0 0 4px}
-.showroom .preview svg{margin-top:10px}
+.showroom .preview svg{margin:10px auto 0}
 @media(max-width:760px){
 .showroom .preview{display:grid;grid-template-columns:43% 57%;align-items:center;justify-items:center}
-.showroom .preview svg{grid-column:1;grid-row:1/4;width:100%;height:clamp(100px,19dvh,155px);margin:0}
-.showroom .preview h2,.showroom .preview small,.showroom .preview .plate{grid-column:2}
-.showroom .preview h2{margin:0;font-size:19px}
-.showroom .preview small{font-size:12px}
+.showroom .preview svg{grid-column:1;grid-row:1/3;width:100%;height:clamp(100px,19dvh,155px);margin:0}
+.showroom .preview h2,.showroom .preview small{grid-column:2}
+.showroom .preview h2{align-self:end;margin:0 0 5px;font-size:19px}
+.showroom .preview small{align-self:start;font-size:12px;text-wrap:balance}
 .families{margin-top:10px}
 .families button{font-size:14px;padding:6px 0}
 .models.frogs svg{height:clamp(48px,8dvh,85px)}

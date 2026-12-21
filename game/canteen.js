@@ -3,8 +3,10 @@ let dining=false,traffic=[],nextRide,arrival,inspecting=-1
 const front=859, zones=['左侧','正门','右侧']
 const area=(px,py)=>py>=front-18?1:px<1000?0:2
 function newBike(){
+ function number(){return String(Math.floor(Math.random()*10000)).padStart(4,'0')}
+
  let id=number()
- while(cars.some(c=>c.id===id)||id===plate)id=number()
+ while(cars.some(c=>c.id===id))id=number()
  return {a:randomCommuter(),id}
 }
 function fillDining(){

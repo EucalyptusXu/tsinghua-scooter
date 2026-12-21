@@ -54,11 +54,8 @@ function market(tab='shop',note=''){
    if(mode==='play'){paused=performance.now();cancelTarget()}
    mode='market'
  }
- const w=wallet(),bag=tab==='bag',rules=tab==='rules'
- const panel=rules?'<p>通关后按得分比例兑换，先取整并封顶，再乘当日收益比例向下取整。首次通关另加奖励。</p><table><tr><th>地点</th><th>比例</th><th>上限</th><th>首通</th><th>今日通关</th></tr>'+
- rates.slice(1).map(([r,c,f],j)=>'<tr><td>'+stages[j+1]+'</td><td>'+r+'%</td><td>'+c+'</td><td>'+(w.first[j+1]?'已领':'+'+f)+'</td><td>'+(w.count[j+1]||0)+'</td></tr>').join('')+
- '</table><p>各关独立计算。每天前 3 次全额，第 4～6 次为 60%，之后为 30%。当地零点重置。失败和退出不发积分，已用道具不退。积分与背包保存在当前浏览器。</p>':
- '<div class="shelves">'+items.map(([name,cost,desc],i)=>{
+ const w=wallet(),bag=tab==='bag'
+ const panel='<div class="shelves">'+items.map(([name,cost,desc],i)=>{
    const reason=bag?(w.stock[i]?blocked(i):'未拥有'):(cost>w.balance?'积分不足':'')
    return `<article><img src="goods/${i}.webp" alt=""><div><h3>${name}</h3><small>${desc}</small>
    <div class="price">${bag?(marketFrom==='play'&&used.some(Boolean)?'本关已用':'四选一 · 每关一次'):fmt(cost)+' 积分'} <em>持有 ${w.stock[i]}</em></div></div>
@@ -66,7 +63,8 @@ function market(tab='shop',note=''){
  }).join('')+'</div>'
  modal.className='market'
  show(`<img class="counter" src="goods/counter.webp" alt="奶蛙店长在校园小卖部递出汽水"><div class="shopHead"><h2>清华园小卖部</h2><b>积分 ${fmt(w.balance)}</b><button onclick="exitMarket()" aria-label="关闭">×</button></div>
- <div class="tabs">${['小卖部','我的背包','积分规则'].map((s,i)=>`<button aria-pressed="${tab===['shop','bag','rules'][i]}" onclick="market('${['shop','bag','rules'][i]}')">${s}</button>`).join('')}</div>
+ <div class="tabs"><button aria-pressed="${!bag}" onclick="market()">小卖部</button>
+ <button aria-pressed="${bag}" onclick="market('bag')">我的背包</button></div>
  <div class="shopNote" role="status">${note||(bag?'每关四选一，只能使用一次。下一关恢复额度。':'奶蛙店长 · 今天也要顺利骑车去上课哦！')}${fallback?' · 仅本页保存':''}</div>${panel}
  <button class="backGame" onclick="exitMarket()">${marketFrom==='play'?'返回游戏':'返回首页'}</button>`)
  modal.scrollTop=0

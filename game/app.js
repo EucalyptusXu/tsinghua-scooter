@@ -2,8 +2,7 @@ let previousPanel=null
 const $=s=>document.querySelector(s), main=$('main'), modal=$('dialog')
 const paths={home:'M3 11L12 3L21 11V21H15V14H9V21H3Z',play:'M6 4L20 12L6 20Z',help:'M9 9a3 3 0 1 1 5 2l-2 2v1M12 17v.1M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0',on:'M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19',off:'M3 9H7L12 5V19L7 15H3ZM16 10L21 15M21 10L16 15',pause:'M8 5V19M16 5V19',bell:'M4 17H20Q18 14 18 10A6 6 0 0 0 6 10Q6 14 4 17M10 20Q12 23 14 20M12 2V4'}
 const icon=k=>`<svg class="icon" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="${k=='play'?'currentColor':'none'}"><path d="${paths[k]}"/></svg>`
-let mode,car=[0,0],plate=number()
-function number(){return String(Math.floor(Math.random()*10000)).padStart(4,'0')}
+let mode,car=[0,0]
 function show(html){modal.innerHTML=html;modal.showModal()}
 const closeBox=()=>modal.close()
 function home(){
