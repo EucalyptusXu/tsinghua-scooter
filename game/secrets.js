@@ -50,11 +50,28 @@ function installBook(){
    main.insertAdjacentHTML('beforeend','<button class="poke" aria-label="戳戳奶蛙" onclick="poke(this)"></button>')
  }
 }
+function discovery(index,title,reward,detail,next,action){
+ const inGame=mode==='play'
+ if(inGame){paused=performance.now();mode='discovery'}
+ show(`<section class="discovery"><img src="album/card${index}.webp" alt="">
+ <small>✦　清华园奇遇录 · ${action}　✦</small>
+ <h2>${title}</h2><strong>${reward}</strong><p>${detail}</p>
+ <button class="gold">${inGame?'继续游戏':mode==='result'?'查看结算':'知道了'}</button></section>`)
+ $('.discovery button').onclick=()=>{
+   if(inGame)resume()
+   else closeBox()
+   if(next)next()
+ }
+ ping(960,.32)
+}
+function moonNotice(next){
+ discovery(3,'凌晨的清华园','隐藏关卡已解锁','回到首页，点月亮就能出发。<br>在灯光下开出一条回寝的路吧！',next,'新关卡')
+}
 function journal(){
  const d=book(),[a,b,c]=moonProgress()
  const pages=[
  [d.away,'我的蛙呢？','试试在首页戳奶蛙 50 次。','获得生气奶蛙车'],
- [d.found,'离家出走的蛙','去宿舍停车场，找一双偷看你的眼睛。','奶蛙又回到了封面。'],
+ [d.found,'离家出走的蛙',d.missing?'去宿舍停车场，找一双偷看你的眼睛。':'第 50 戳后选「继续戳」，再去宿舍找蛙。','奶蛙又回到了封面。'],
  [d.parade,'奶蛙集体出逃','连消三对不同款奶蛙，或试试十连击。','称号 · 奶蛙保护协会会长'],
  [d.dawn,'凌晨的清华园',moonReady()?'月亮升起了，来走一趟夜路吧。':'完成下面的清单，等月亮升起。','获得晚安奶蛙车']]
  const missing=stages.slice(1).filter((name,i)=>!wallet().ordinary?.[i+1])
@@ -99,13 +116,16 @@ function poke(btn){
  }
  if(n===50){
    touches=0
-   show(`<div class="giant"><div class="impact"><img src="album/poke8.webp" alt="气到喷蒸汽的奶蛙"></div><small>第 50 戳　·　奶蛙申请离校</small><h2>你是不是找不到车，<br>开始拿我撒气了？</h2><button onclick="home()">给奶蛙道歉</button> <button class="gold" onclick="runAway()">继续戳</button></div>`)
+   const unlocked=book().away
+   if(!unlocked)remember({away:true})
+   show(`<div class="giant"><div class="impact"><img src="album/poke8.webp" alt="气到喷蒸汽的奶蛙"></div><small>第 50 戳 · 彩蛋「我的蛙呢？」</small><h2>${unlocked?'已收藏':'已解锁'} · 生气奶蛙车</h2><p>车已放进车库。再戳我就离家出走！</p><button onclick="home()">给奶蛙道歉</button> <button class="gold" onclick="runAway()">继续戳</button></div>`)
  }
 }
 function runAway(){
  remember({away:true,missing:true})
  home()
  main.insertAdjacentHTML('beforeend','<img class="flee" src="album/poke8.webp" alt="">')
+ discovery(0,'奶蛙离家出走了！','生气奶蛙车已收藏','点「去宿舍找蛙」，在车阵里找到我吧。',null,'我的蛙呢？')
 }
 function hideFrog(){
  const i=shuffled(lot.cells.flatMap((m,i)=>m!=null?[i]:[]))[0]
@@ -113,7 +133,9 @@ function hideFrog(){
  $('#board').insertAdjacentHTML('beforeend',`<button class="stowaway" aria-label="找回奶蛙" style="left:${x/lot.cols}%;top:${y/lot.rows}%">${milk('pink')}</button>`)
  $('.stowaway').onclick=e=>{
    e.currentTarget.remove()
+   const wasReady=moonReady()
    remember({found:true,missing:false})
+   discovery(1,'离家出走的蛙','找回奶蛙啦！','它已经坐回首页的小电驴上了。',!wasReady&&moonReady()?()=>moonNotice():null,'彩蛋达成')
    message('抓到啦！奶蛙回家了 · 奇遇录 +1',3500)
    ping(880,.4)
  }
@@ -140,6 +162,7 @@ function afterMatch(model,a,b){
  streak=isFrog(model)?[...streak.slice(-2),model]:[]
  if(new Set(streak).size!==3&&!(combo===10&&Math.random()<.35))return
  parade=true
+ const firstParade=!round&&!book().parade,wasReady=firstParade&&moonReady()
  let removed=0
  if(!round){
    remember({parade:true})
@@ -160,6 +183,7 @@ function afterMatch(model,a,b){
  $('.match').insertAdjacentHTML('beforeend',`<div class="parade" aria-hidden="true">${milk('hat')}<div>${milk('pink')}${milk('hat')}${bike([15])}${milk('cross')}</div></div>`)
  const node=$('.parade'),jumpers=document.querySelectorAll('.jumpFrog')
  setTimeout(()=>{node.remove();jumpers.forEach(el=>el.remove())},4600)
+ if(firstParade)discovery(2,'奶蛙集体出逃','获得称号 · 奶蛙保护协会会长',removed?'奶蛙们顺路帮你挪走了 '+removed+' 对车！':'奶蛙们排着队溜走了！',!wasReady&&moonReady()?()=>moonNotice():null,'新彩蛋')
 }
 function startNight(){
  if(!moonReady())return

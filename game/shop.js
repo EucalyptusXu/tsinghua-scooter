@@ -64,12 +64,12 @@ function market(tab='shop',note=''){
  '</table><p>各关独立计算。每天前 3 次全额，第 4～6 次为 60%，之后为 30%。当地零点重置。失败和退出不发积分，已用道具不退。积分与背包保存在当前浏览器。</p>':
  '<div class="shelves">'+items.map(([name,cost,limit,desc],i)=>{
    const reason=bag?(w.stock[i]?blocked(i):'未拥有'):(cost>w.balance?'积分不足':'')
-   return `<article><img src="goods/${i}.svg" alt=""><div><h3>${name}</h3><small>${desc}</small>
+   return `<article><img src="goods/${i}.webp" alt=""><div><h3>${name}</h3><small>${desc}</small>
    <div class="price">${bag?(marketFrom==='play'?'本局剩 '+(limit-used[i])+' 次':'每局限 '+limit+' 次'):fmt(cost)+' 积分'} <em>持有 ${w.stock[i]}</em></div></div>
    <button ${reason?'disabled':''} onclick="${bag?'activate':'confirmBuy'}(${i})">${reason||(bag?'使用':'购买')}</button></article>`
  }).join('')+'</div>'
  modal.className='market'
- show(`<div class="awning"></div><div class="shopHead"><img src="goods/keeper.svg" alt=""><h2>清华园小卖部</h2><b>积分 ${fmt(w.balance)}</b><button onclick="exitMarket()" aria-label="关闭">×</button></div>
+ show(`<img class="counter" src="goods/counter.webp" alt="奶蛙店长在校园小卖部递出汽水"><div class="shopHead"><h2>清华园小卖部</h2><b>积分 ${fmt(w.balance)}</b><button onclick="exitMarket()" aria-label="关闭">×</button></div>
  <div class="tabs">${['小卖部','我的背包','积分规则'].map((s,i)=>`<button aria-pressed="${tab===['shop','bag','rules'][i]}" onclick="market('${['shop','bag','rules'][i]}')">${s}</button>`).join('')}</div>
  <div class="shopNote" role="status">${note||(bag?'道具跨关保留，用一次少一件。':'奶蛙店长 · 今天也要顺利骑车去上课哦！')}${fallback?' · 仅本页保存':''}</div>${panel}
  <button class="backGame" onclick="exitMarket()">${marketFrom==='play'?'已暂停 · 返回游戏':'返回首页'}</button>`)
@@ -83,7 +83,7 @@ function exitMarket(){
 function confirmBuy(i){
  const [name,cost]=items[i]
  if(wallet().balance<cost)return market('shop','积分不足')
- show(`<div class="awning"></div><div class="confirm"><img src="goods/${i}.svg" alt=""><h2>${name}</h2>花费 ${fmt(cost)} 积分购买 1 件？<p>购买后余额 ${fmt(wallet().balance-cost)} 积分</p>
+ show(`<img class="counter" src="goods/counter.webp" alt="奶蛙店长在校园小卖部递出汽水"><div class="confirm"><img src="goods/${i}.webp" alt=""><h2>${name}</h2>花费 ${fmt(cost)} 积分购买 1 件？<p>购买后余额 ${fmt(wallet().balance-cost)} 积分</p>
  <div class="line"><button onclick="market()">取消</button><button class="gold" onclick="buy(${i})">确认购买</button></div></div>`)
 }
 function buy(i){

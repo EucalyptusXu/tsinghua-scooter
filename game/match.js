@@ -35,7 +35,7 @@ function start(stage=level,match=null,moon=false){
  </div></div></div>
  <aside><span id="combo"></span><span id="message" role="status"></span></aside>
  <button id="aim" hidden onclick="cancelTarget()">点一辆车挪走 · 取消 ×</button>
- <div id="permit" hidden><img src="goods/1.svg" alt="">禁止停车 <span></span></div>
+ <div id="permit" hidden><img src="goods/1.webp" alt="">禁止停车 <span></span></div>
  <div id="raceEvent"></div><footer><div class="tools"><button onclick="market()"><img src="goods/store.svg" alt="">商店</button><button onclick="market('bag')"><img src="goods/bag.svg" alt="">背包</button></div>
  ${ring?'<canvas id="mini" width="240" height="176" aria-label="关卡小地图，点门区放大，点中心复位" onclick="focusGate(event)"></canvas>':''}
  <button id="leave" class="gold" hidden onclick="leaveForClass()">开出去上课 →</button>
@@ -222,6 +222,7 @@ function finish(win,now=performance.now()){
  }
  mode='result'
  cancelTarget()
+ const firstDawn=night&&win&&!book().dawn,wasReady=moonReady()
  if(night&&win){
    remember({dawn:true})
    $('.match').classList.add('dawn')
@@ -249,7 +250,12 @@ function finish(win,now=performance.now()){
  rider.classList.add('depart')
  const points=[lot.origin,...road.map(i=>xy(i).map(v=>v/100)),lot.destination]
  const anim=rider.animate(points.map(([u,v])=>({left:u*100/lot.cols+'%',top:v*100/lot.rows+'%'})),{duration:Math.min(2600,points.length*165),delay:480,fill:'forwards'})
- anim.onfinish=result
+ anim.onfinish=()=>{
+   if(session!==token)return
+   if(firstDawn)discovery(3,'凌晨的清华园','已解锁 · 晚安奶蛙车','天亮了！去车库选它，陪你走下一程。',result,'彩蛋集齐')
+   else if(!wasReady&&moonReady())moonNotice(result)
+   else result()
+ }
 }
 function tick(){
  if(live()){
@@ -277,7 +283,7 @@ function tick(){
  }
  requestAnimationFrame(tick)
 }
-modal.oncancel=e=>{e.preventDefault();if(mode==='pause')resume();else if(mode==='market')exitMarket();else if(mode==='home')closeBox()}
+modal.oncancel=e=>{e.preventDefault();if($('.discovery button'))$('.discovery button').click();else if(mode==='pause')resume();else if(mode==='market')exitMarket();else if(mode==='home')closeBox()}
 window.onkeydown=e=>{if(e.key==='Escape'&&mode==='play'){e.preventDefault();if(targeting)cancelTarget();else pause()}}
 window.onblur=pause
 document.onvisibilitychange=()=>{if(document.hidden)pause()}
