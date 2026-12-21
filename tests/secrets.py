@@ -36,6 +36,9 @@ with sync_playwright() as p:
  t.get_by_text('合上',exact=True).click()
  t.click('.moonGate')
  assert t.locator('.darkBay').count()
+ t.click('[aria-label="暂停"]')
+ assert "骑车回寝" in t.inner_text("dialog") and "开出去上课" not in t.inner_text("dialog")
+ t.click("dialog .gold")
  t.screenshot(path='work/night.jpg')
  print('night opened')
  print(ev("""()=>{

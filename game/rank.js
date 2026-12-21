@@ -127,19 +127,26 @@ function syncRace(t){
    update();message(notice)
  }
 }
-function rankedButtons(win){
+function rankedButtons(win,waiting){
+ const lock=waiting?'disabled':''
  const next=level+1
  const unlocked=ranking.profile.unlocks&(1<<(next-1))
  return `<div class="rankActions">
- ${win&&level<4?(unlocked?`<button class="gold" onclick="beginRace(this,${next})">下一关排位赛 · ${stages[next]}</button>`:`<button onclick="start(${next})">普通挑战 · 通关解锁${stages[next]}排位</button>`):''}
- <button onclick="beginRace(this,${level})">再次挑战本关排位</button>
+ ${win&&level<4?(unlocked?`<button class="gold" ${lock} onclick="beginRace(this,${next})">下一关排位赛 · ${stages[next]}</button>`:`<button ${lock} onclick="start(${next})">普通挑战 · 通关解锁${stages[next]}排位</button>`):''}
+ <button ${lock} onclick="beginRace(this,${level})">再次挑战本关排位</button>
  <button class="boardLink" onclick="board(level)">返回风云榜</button></div><small id="rankWarn"></small>`
 }
 function raceResult(win,time){
  const info={text:demoted?'本局已转普通模式，不计排名':''}
  if(!win||!round)return info
  const game=session, payload={level,token:round.token,log:round.log,time}
- info.text='正在校验排位成绩…'
+ info.text='正在校验排位成绩，确认后可继续挑战…'
+ function lockNext(waiting){
+   info.waiting=waiting
+   if(session!==game||mode!=='result')return
+   for(const btn of document.querySelectorAll('.rankActions button:not(.boardLink)'))btn.disabled=waiting
+   if($('#checkRank'))$('#checkRank').disabled=info.sending
+ }
  function status(text){
    info.text=text
    if(session===game&&mode==='result'&&$('#rankStatus'))$('#rankStatus').textContent=text
@@ -147,6 +154,8 @@ function raceResult(win,time){
  async function send(){
    if(info.sending)return
    info.sending=true
+   lockNext(true)
+   if(info.retry)status('正在重新核对成绩…')
    try{
      let result
      for(let i=0;i<3&&!result;i++){
@@ -159,7 +168,7 @@ function raceResult(win,time){
          }
          result=await rankApi('finish',payload)
        }catch(e){
-         if(e.rejected&&!i){status('未上榜 · '+e.message);return}
+         if(e.rejected&&!i){info.retry=false;status('未上榜 · '+e.message);return}
        }
      }
      if(!result){
@@ -173,7 +182,11 @@ function raceResult(win,time){
      const {ranks,before,records}=result
      status('本周最佳名次 · '+Object.values(categories).map((s,i)=>s+' #'+ranks[i]+(before[i]>ranks[i]?' ↑'+(before[i]-ranks[i]):'')).join('　')+
        '\n个人历史最佳 · '+Object.keys(categories).map(k=>displayMetric(k,records[k])).join(' / '))
-   }finally{info.sending=false}
+   }finally{
+     info.sending=false
+     lockNext(!!info.retry)
+     if(session===game&&$('#checkRank'))$('#checkRank').hidden=!info.retry
+   }
  }
  round.recheck=send
  send()

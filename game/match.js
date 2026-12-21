@@ -196,7 +196,7 @@ function pause(){
    $('.tools').innerHTML=normalTools
  }
  mode='pause';paused=performance.now()
- show(`<h2>${lot.hard?"困难 · ":""}暂停中</h2>${demoted?"已转普通模式，本局不计排名。":""}<p>同款车沿空格横竖连线，最多拐两次。<br>出路可以任意转弯。路通后点「开出去上课」<br>${level>1?"保护 10 秒，之后可能再堵。到时须有路才能离场。":"或继续冲分，时间到会自动出发。"}</p>
+ show(`<h2>${lot.hard?"困难 · ":""}暂停中</h2>${demoted?"已转普通模式，本局不计排名。":""}<p>同款车沿空格横竖连线，最多拐两次。<br>出路可以任意转弯。路通后点「${night?"骑车回寝":"开出去上课"}」<br>${night?"消除亮灯区的同款车，点亮相邻车位。":level>1?"保护 10 秒，之后可能再堵。到时须有路才能离场。":"或继续冲分，时间到会自动出发。"}</p>
  <div class="line"><button onclick="home()">回首页</button><button class="gold" onclick="resume()">继续游戏</button></div>`)
 }
 function resume(){
@@ -236,7 +236,7 @@ function finish(win,now=performance.now()){
    <p>${night?(win?'天亮了，清华园早安！':'再试试点亮回家的路吧。'):win?(lot.twin?'四关挑战完成！出发去上课！':lot.ring?'六教通关，下一站李兆基大楼！':lot.dining?'食堂通关，出发去六教！':'宿舍通关，去紫荆食堂吧！'):'出口未通，再试一次吧！'}</p>
    <h2>${score} 分</h2><p>消除 ${pairs} 对 · 最高 ${best} 连击</p>${receipt}
    <div class="resultInfo">用时 ${(elapsed/1000).toFixed(2)} 秒 ${first?' · 已解锁本关风云榜':''}<div>${personal}</div><div id="rankStatus">${rankEscape(status.text)}</div></div>
-   ${round?`<button id="checkRank" ${status.retry?'':'hidden'} onclick="round.recheck()">重新核对成绩</button>${rankedButtons(win)}`:night?nightButtons(win):`
+   ${round?`<button id="checkRank" ${status.retry?'':'hidden'} onclick="round.recheck()">重新核对成绩</button>${rankedButtons(win,status.waiting)}`:night?nightButtons(win):`
    ${win?'<button class="boardLink" onclick="board()">查看风云榜 · 挑战排位</button>':''}
    ${win&&level<4?`<button class="gold" onclick="start(${level+1})">下一关 · ${stages[level+1]} →</button>`:''}
    <div class="line"><button onclick="garage()">换辆车</button><button class="${win&&level<4?'':'gold'}" onclick="start()">再玩一次</button></div>`}

@@ -55,7 +55,9 @@ async function api(data,db){
  check(id!==testId,'测试身份不参加正式排名')
  if(action==='begin'){
    const token=crypto.randomUUID()
-   await query(db,'DELETE FROM tickets WHERE player=? OR started<?').run(id,now-300000)
+   // A finish request can arrive after another tab has started the next race.
+   // Expire only tickets older than the longest race plus its submission grace.
+   await query(db,'DELETE FROM tickets WHERE started<?').run(now-300000)
    await query(db,'INSERT INTO tickets VALUES(?,?,?,?,?)').run(token,id,week,level,now)
    return {week,token}
  }

@@ -35,7 +35,12 @@ function milk(face=''){
 function installBook(){
  const d=book()
  touches=0
- $('nav').insertAdjacentHTML('afterbegin',`<button class="journal" onclick="journal()" aria-label="清华园奇遇录">${milk('hat')}奇遇录</button>`)
+ for(const src of ['away.webp',...Array.from({length:9},(_,i)=>'album/poke'+i+'.webp')]){
+   const img=new Image()
+   img.fetchPriority='low'
+   img.src=src
+ }
+ $('nav').insertAdjacentHTML('afterbegin',`<button class="journal" onclick="journal()" aria-label="清华园奇遇录"><img src="album/card2.webp" alt="">奇遇录</button>`)
  if(moonReady())main.insertAdjacentHTML('beforeend','<button class="moonGate" onclick="startNight()" aria-label="凌晨的清华园">☾</button>')
  if(d.missing){
    $('.home h1').innerHTML='我的蛙呢<span>？</span>'
@@ -48,32 +53,59 @@ function installBook(){
 function journal(){
  const d=book(),[a,b,c]=moonProgress()
  const pages=[
- [d.away,'angry','我的蛙呢？','封面上的它怕痒。试试戳五十次？','获得生气奶蛙车'],
- [d.found,'pink','离家出走的蛙','宿舍停车场里，有一双眼睛在偷看你。','奶蛙又回到了封面。'],
- [d.parade,'hat','奶蛙集体出逃','连续消除三对不同款的奶蛙，或试试十连击。','称号 · 奶蛙保护协会会长'],
- [d.dawn,'sleep','凌晨的清华园','集齐三次奇遇，等一轮月亮升起。','获得晚安奶蛙车']]
+ [d.away,'我的蛙呢？','试试在首页戳奶蛙 50 次。','获得生气奶蛙车'],
+ [d.found,'离家出走的蛙','去宿舍停车场，找一双偷看你的眼睛。','奶蛙又回到了封面。'],
+ [d.parade,'奶蛙集体出逃','连消三对不同款奶蛙，或试试十连击。','称号 · 奶蛙保护协会会长'],
+ [d.dawn,'凌晨的清华园',moonReady()?'月亮升起了，来走一趟夜路吧。':'完成下面的清单，等月亮升起。','获得晚安奶蛙车']]
+ const missing=stages.slice(1).filter((name,i)=>!wallet().ordinary?.[i+1])
+ const tasks=[
+ [c===3,'收集前三次奇遇',c+'/3'],
+ [a===4,'普通模式通关',a+'/4'],
+ [b>0,'任一困难关通关',Math.min(1,b)+'/1']]
  show(`<section class="journalPage"><small>清华园手记　✦　${pages.filter(r=>r[0]).length} / 4</small><h2>清华园奇遇录</h2>
- ${pages.map(([open,face,title,hint,reward],i)=>`<article class="${open?'known':''}">${milk(face)}<div><b>0${i+1}　${open?title:'？？？'}</b><p>${open?reward:hint}</p></div></article>`).join('')}
- <p>月夜入场券　普通 ${a}/4 · 困难 ${Math.min(1,b)}/1 · 奇遇 ${c}/3</p>
+ ${pages.map(([open,title,hint,reward],i)=>`<article class="${open?'known':''}"><img src="album/card${i}.webp" alt=""><div><b>0${i+1}　${open?title:'？？？'}</b><p>${open?reward:hint}</p></div></article>`).join('')}
+ <section class="moonList"><b>☾　月夜入场清单</b>
+ ${tasks.map(([done,label,count])=>`<div class="${done?'done':''}"><span>${done?'✓':'○'}　${label}</span><strong>${count}</strong></div>`).join('')}
+ ${missing.length?`<p>还差 · ${missing.join('、')}</p>`:''}</section>
  ${moonReady()?'<button class="gold" onclick="startNight()">☾　进入凌晨的清华园</button>':''}
  <button onclick="closeBox()">合上</button></section>`)
 }
+const reactions=[
+ [1,1,'哎哟。'],[3,2,'谁在按喇叭？'],[5,3,'那是我的脸！'],[8,4,'你干嘛？'],
+ [12,4,'手指不累吗？'],[15,4,'你不用上课吗？'],[20,5,'本人已下线。'],
+ [30,6,'立案了，嫌疑人是你。'],[40,7,'我先伸头看看下课没。'],[47,8,'气压超标！']]
 function poke(btn){
  const n=++touches
- ping(360+n*9,.08)
- const face=n>=30?'hat':n>=20?'back':n>=12?'cross':n>=5?'pink':n===1?'blink':''
- const speech=n>=30?'我在调查你。':n>=20?'……':n>=15?'你不用上课吗？':n>=8?'你干嘛？':n>=5?'哎呀！':'嗯？'
- btn.innerHTML=milk(face)+`<span>${speech} · ${n}</span>`
- btn.firstChild.animate([{transform:'translateY(0)'},{transform:'translateY(-9%) rotate(-10deg)'},{transform:n===3?'rotate(14deg)':'none'}],{duration:270,fill:'forwards'})
- if(n>=50){
+ const [at,pose,line]=reactions.findLast(([at])=>n>=at)
+ ping(pose===7?220+n*5:350+pose*45,.09)
+ if(n===1){
+   btn.innerHTML='<i class="reaction"></i><span role="status"></span>'
+   btn.firstChild.style.backgroundImage='url(album/poke0.webp)'
+ }
+ const art=btn.firstChild
+ for(const animation of art.getAnimations())animation.cancel()
+ const setPose=i=>art.style.backgroundImage='url(album/poke'+i+'.webp)'
+ setPose(pose)
+ const bubble=btn.lastChild
+ bubble.textContent=line+'　'+n+'/50'
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const side=n%2?1:-1
+   const motion=art.animate([
+     {transform:'translateY(0)'},
+     {transform:'translateY(-'+(pose>=7?9:4)+'%) rotate('+side*(pose>=7?8:4)+'deg)'},
+     {transform:'translateY(0)'}
+   ],{duration:n===at?350:190,easing:'ease-out'})
+   motion.onfinish=()=>{if(n===touches&&pose===1)setPose(0)}
+ }
+ if(n===50){
    touches=0
-   show(`<div class="giant">${milk('angry')}<h2>你是不是找不到车，<br>开始拿我撒气了？</h2><button onclick="closeBox();home()">给奶蛙道歉</button> <button class="gold" onclick="runAway()">继续戳</button></div>`)
+   show(`<div class="giant"><div class="impact"><img src="album/poke8.webp" alt="气到喷蒸汽的奶蛙"></div><small>第 50 戳　·　奶蛙申请离校</small><h2>你是不是找不到车，<br>开始拿我撒气了？</h2><button onclick="home()">给奶蛙道歉</button> <button class="gold" onclick="runAway()">继续戳</button></div>`)
  }
 }
 function runAway(){
  remember({away:true,missing:true})
  home()
- main.insertAdjacentHTML('beforeend',`<div class="flee">${bike([17])}</div>`)
+ main.insertAdjacentHTML('beforeend','<img class="flee" src="album/poke8.webp" alt="">')
 }
 function hideFrog(){
  const i=shuffled(lot.cells.flatMap((m,i)=>m!=null?[i]:[]))[0]
