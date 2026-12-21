@@ -30,7 +30,7 @@ with sync_playwright() as p:
         const [a,b]=lot.pair(true),old=notes,count=lot.cells.filter(x=>x!=null).length
         chainAt=performance.now()
         pick(a);pick(b)
-        if(combo!==i||notes-old<4)return false
+        if(combo!==i||notes-old<6)return false
         if([5,8,10,15,20].includes(i)&&!$('.comboArt strong').textContent.startsWith(i+' '))return false
         if(i===10&&Math.abs(crowd.immune-chainAt+startAt-8000)>1)return false
         if(i===15&&count-lot.cells.filter(x=>x!=null).length!==6)return false
@@ -45,7 +45,7 @@ with sync_playwright() as p:
     t.fill('#vol-fx','73')
     t.fill('#vol-music','32')
     t.tap('[data-channel="music"]')
-    for count in [4,5,12,15,18,21,24]:
+    for count in [6,7,11,14,16,19,22]:
         before=ev('notes')
         t.tap('#sample')
         assert ev('notes')-before==count,(count,ev('notes')-before)
@@ -56,7 +56,7 @@ with sync_playwright() as p:
     assert t.input_value('#vol-fx')=='73' and t.input_value('#vol-music')=='32'
     assert t.get_by_role('switch',name='背景音乐').get_attribute('aria-checked')=='false'
     t.tap('#sample')
-    assert ev('notes===4&&tracks.length===0')
+    assert ev('notes===6&&tracks.length===0')
     t.tap('[data-channel="music"]')
     t.wait_for_function("tracks[0]===89")
     t.tap('#audioDone')
@@ -71,7 +71,7 @@ with sync_playwright() as p:
     assert ev("!ctx&&$('#sample').disabled")
     t.tap('[data-channel="fx"]')
     t.tap('#sample')
-    assert ev('notes===4&&tracks.length===0')
+    assert ev('notes===6&&tracks.length===0')
     t.tap('[data-channel="music"]')
     t.wait_for_function("tracks[0]===89")
     t.check('#onlyClear')
@@ -80,7 +80,7 @@ with sync_playwright() as p:
     t.tap('.soundButton')
     assert t.is_checked('#onlyClear')
     t.tap('#sample')
-    assert ev('notes===4&&tracks.length===0')
+    assert ev('notes===6&&tracks.length===0')
     t.uncheck('#onlyClear')
     t.wait_for_function("tracks[0]===89")
     assert not errors,errors

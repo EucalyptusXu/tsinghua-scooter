@@ -17,7 +17,7 @@ M={'C':'E.GA.GDE','F':'C.DEC.A,-','E':'B,DEG.B.A','A':'G.E.D.C-', 'D':'F.AC^A.GF
 B={'C':'G.AGE.CD','F':'A.GEC.A,-','E':'G.EB,D.EG','A':'C^BA.G.E-','D':'D.EF.AC^A','G':'B.AGD.B,-','B':'G.D.G.AB','R':'F#.A.D.ED'}
 F={'C':'-E-GA.GE','F':'AC^A.G-EC','E':'-GAB.E.G','A':'A-AEC-DE','D':'D-FA.C^AD','G':'-D-GBA.G','B':'BG-DG.B-','R':'A-AF#D.EA'}
 K={'C':'C.DE-G.A','F':'C^-AG.EC-','E':'BE-G.BG-','A':'-A.C^AG.E','D':'F-DEFA.G','G':'G-BA.D-G','B':'D-G.B.A-','R':'D.F#A.D-E'}
-def soft_bass(out,notes,beat):
+def soft_bass(out,notes,beat,gain=.088):
  # Add a round fundamental with a quiet octave and a smooth attack/release.
  for pos,key,dur,vel in notes:
   t=np.arange(round((dur*beat+.085)*R))/R
@@ -26,7 +26,18 @@ def soft_bass(out,notes,beat):
   release=np.cos(np.clip((t-dur*beat)/.085,0,1)*np.pi/2)**2
   wave=(np.sin(phase)+.16*np.sin(2*phase))*attack*release*np.exp(-2.7*t)
   idx=(round(pos*R)+np.arange(len(t)))%len(out)
-  out[idx]+=wave[:,None]*.088*vel/86
+  out[idx]+=wave[:,None]*gain*vel/86
+
+def felt_kick(out,hits):
+ # A felt beater with no sampled click. Integrate a gentle 98 to 68 Hz glide.
+ t=np.arange(round(.28*R))/R
+ phase=2*np.pi*(68*t+30*.037*(1-np.exp(-t/.037)))
+ envelope=np.sin(np.minimum(t/.016,1)*np.pi/2)**2*np.exp(-19*t)
+ envelope*=np.minimum(1,(.28-t)/.025)**2
+ wave=np.sin(phase)*envelope
+ for pos,vel in hits:
+  idx=(round(pos*R)+np.arange(len(t)))%len(out)
+  out[idx]+=wave[:,None]*.063*vel/64
 
 def render(game):
  syn=ptr(L.new_fluid_synth,settings)
@@ -40,9 +51,15 @@ def render(game):
  bars=''.join(sections)
  events=[]
  bass_notes=[]
+ kicks=[]
  def note(c,key,pos,dur,v):
   t=(bar*4+pos)*beat
-  if game and c==3:
+  if not game and c==9:
+   if key==36:
+    kicks.append((t,v+rng.randrange(-3,4)))
+    return
+   if key in (37,42,46):v=round(v*.74)
+  if c==3:
    bass_notes.append((t,key,dur,v+rng.randrange(-3,4)))
    return
   events.extend([(t,1,c,key,v+rng.randrange(-3,4)),(t+dur*beat,0,c,key,0)])
@@ -101,7 +118,9 @@ def render(game):
   out*=.102/np.sqrt(np.mean(out**2))
   soft_bass(out,bass_notes,beat)
  else:
-  out*=.15/np.sqrt(np.mean(out**2))
+  out*=.094/np.sqrt(np.mean(out**2))
+  soft_bass(out,bass_notes,beat,gain=.116)
+  felt_kick(out,kicks)
  out=np.tanh(out)*.92
  name='play' if game else 'home'
  print(name,len(out)/R,np.max(abs(out)))

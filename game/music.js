@@ -1,7 +1,7 @@
 // Independent channels share one gesture-unlocked context and peak compressor.
 let sound=true,ctx
 const soundtrack=(()=>{
- let bus,active,wanted='home',impact
+ let bus,active,wanted='home'
  const channels={music:{value:65},fx:{value:90}}
  try{
    const saved=JSON.parse(localStorage.getItem('campus.audio')||'null')
@@ -149,49 +149,46 @@ const soundtrack=(()=>{
    g.gain.exponentialRampToValueAtTime(.0001,t+duration)
    o.connect(g).connect(channels.fx.node);o.start(t);o.stop(t+duration+.01)
  }
- const scale=[0,2,4,7,9,12,14,16,19,21]
- function flourish(notes){
-   notes.forEach((semitones,i)=>{
-     const f=523.25*2**(semitones/12)
-     tone(f,.38,.093,.04+.064*i)
-     tone(f*1.5,.26,.032,.04+.064*i,'triangle')
-   })
+ // Two glass blocks resonate together. Upper modes die away before the body.
+ // Keep each mode stationary in pitch and cap the bright partials on long runs.
+ const pitches=[523.25,587.33,659.25,783.99,880]
+ const accents={
+   5:[0,2],8:[2,1,3],10:[0,2,3,4],15:[4,3,1,2,3],20:[0,2,3,4,2,3]
  }
- // Short band-limited clack, then a pitched rebound. Cache the transient.
- function strike(n){
-   if(!impact){
-     impact=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*.055),ctx.sampleRate)
-     const data=impact.getChannelData(0)
-     for(let i=0;i<data.length;i++){
-       const t=i/ctx.sampleRate
-       data[i]=(Math.random()*2-1)*Math.exp(-105*t)*Math.min(1,1400*t)
-     }
-   }
-   const hit=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
-   hit.buffer=impact
-   filter.type='bandpass';filter.frequency.value=1250+Math.min(n,12)*62;filter.Q.value=.85
-   gain.gain.value=.65
-   hit.connect(filter).connect(gain).connect(channels.fx.node)
-   hit.start()
+ function flourish(notes){
+   notes.forEach((semitones,i)=>tone(392*2**(semitones/12),.34,.064,.07+.079*i))
  }
  function clear(n){
    if(!sound||!volume(channels.fx)||!bus||document.hidden)return
-   const step=n<=10?n-1:5+(n-1)%5
-   const f=392*2**((scale[step]-7)/12)
-   strike(n)
-   tone(505,.105,.32,0,'triangle',184)
-   tone(1130+step*42,.061,.19,.009,'sine',560)
-   tone(f,.42,.31,.026)
-   tone(f*2.004,.19,.094,.029)
-   if(n>=3)tone(f*.75,.13,.14,.065,'triangle',f)
-   if(n>=5)tone(f*1.5,.29,.10,.043)
-   if(n>=8)tone(f*.5,.21,.14,.10)
-   if(n>=10)tone(f*1.25,.21,.082,.145,'triangle')
-   if(n>=15)tone(f*(n%2?1:.75),.25,.09,.195)
-   if(n>=20)tone(f*.5,.31,.09,.25)
-   const riff={5:[0,4,7],8:[7,12,7,12],10:[0,4,7,12,16],15:[12,9,7,4,7,12],20:[0,7,12,16,14,19,24]}[n]
-   if(riff)flourish(riff)
-   else if(n>20&&n%5===0)flourish(n%10?[9,7,4,7,12]:[4,9,12,16,19])
+   const f=pitches[(n-1)%5]
+   const at=ctx.currentTime
+   function mode(hz,amplitude,decay,delay=0){
+     const o=ctx.createOscillator(),g=ctx.createGain()
+     const t=at+delay,attack=hz>1400 ? .0018 : .003
+     o.frequency.value=hz
+     g.gain.setValueAtTime(0,t)
+     g.gain.linearRampToValueAtTime(amplitude*1.62,t+attack)
+     g.gain.exponentialRampToValueAtTime(.00005,t+decay)
+     o.connect(g).connect(channels.fx.node)
+     o.start(t);o.stop(t+decay+.005)
+   }
+   // A short, dry contact followed by the smaller block, seven ms later.
+   mode(f,.174,.41)
+   mode(f*2.37,.047,.116)
+   mode(f*3.51,.019,.052)
+   mode(f*1.498,.103,.32,.007)
+   mode(f*2.83,.022,.098,.007)
+   mode(f*.5,.075,.15,.002)
+   if(n>=3)mode(f*1.498,.039,.17,.047)
+   if(n>=6)mode(f*.75,.049,.24,.084)
+   if(n>=11)mode(f*.5,.045,.24,.133)
+   if(n>=16)mode(f,.029,.21,.178)
+   const motif=accents[n]||(n>20&&n%5===0?accents[n%10?15:20]:null)
+   if(motif)motif.forEach((key,i)=>{
+     const delay=.091+.069*i
+     mode(pitches[key],.063,.29,delay)
+     mode(pitches[key]*1.498,.021,.18,delay+.007)
+   })
  }
  return {scene,settings,symbol,clear,
    tone(...args){if(!channels.fx.only)tone(...args)},
