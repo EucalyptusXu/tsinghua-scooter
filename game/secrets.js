@@ -43,7 +43,7 @@ function installBook(){
    $('.home').classList.add('away')
    main.insertAdjacentHTML('beforeend','<button class="lost gold" onclick="garage(1)"><img src="album/card1.webp" alt="">去宿舍找蛙 →</button>')
  }else{
-   main.insertAdjacentHTML('beforeend','<button class="poke" aria-label="戳戳奶蛙" onclick="poke(this)"></button>')
+   $('.coverArt').insertAdjacentHTML('beforeend','<button class="poke" aria-label="戳戳奶蛙" onclick="poke(this)"></button>')
  }
 }
 function discovery(index,title,reward,detail,next,action){

@@ -1,0 +1,112 @@
+.homeActions,.coverSlot,.coverArt{display:contents}
+.expandArt{display:none}
+dialog:has(.fullArt){width:min(98vw,145dvh);max-width:98vw;padding:6px;border-radius:18px}
+.fullArt img{display:block;width:100%;border-radius:11px}
+.fullArt button{margin:10px 0 6px;min-height:44px}
+
+/* Keep the touch target and expressions in the 1672 x 941 painting's coordinates. */
+@media (orientation:portrait),(max-height:540px),(max-aspect-ratio:4/3){
+ main:has(.home){
+  --sky:#89d8fa;--ground:#ffedc8;--picture:url(cover.webp);
+  position:relative;isolation:isolate;overflow:hidden;
+  height:100vh;height:100dvh;background:linear-gradient(var(--sky) 32%,var(--ground) 70%);
+ }
+ main:has(.home.away){--picture:url(away.webp)}
+ .coverSlot{display:block;position:absolute;inset:0;container-type:size}
+ .coverArt{display:block;position:absolute;top:50%;left:50%;translate:-50% -50%;
+  width:min(100cqw,177.68cqh);aspect-ratio:1672/941}
+ .coverArt:before{content:"";position:absolute;inset:0;background:var(--picture) center/100% 100%}
+ .coverArt .poke,.coverArt .poke:is(:hover,:active){
+  position:absolute;width:19.13876%;left:61.00478%;top:42.7205%;margin:0
+ }
+ .expandArt{position:absolute;bottom:4%;right:max(10px,env(safe-area-inset-right));display:grid;place-items:center;
+  padding:0;width:40px;height:40px;border-radius:50%;background:#fffbeded;box-shadow:0 2px var(--ink)}
+ nav{top:max(6px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));gap:5px}
+ nav button{min-height:40px;justify-content:center;white-space:nowrap}
+ .moonGate{z-index:4}
+ .lost{z-index:2}
+}
+@media (orientation:portrait){
+ main:has(.home){
+  display:flex;flex-direction:column;align-items:center;
+  padding:max(9px,env(safe-area-inset-top)) 0 max(18px,env(safe-area-inset-bottom));
+  min-height:490px;
+ }
+ main .home{display:contents}
+ main:has(.home) nav{position:static;order:0;align-items:center;justify-content:center;max-width:100%}
+ .home h1{order:1;position:relative;z-index:1;font-size:min(18.5vw,10dvh);line-height:1.13;margin:clamp(14px,2.6dvh,36px) -.32em 0 0}
+ .home .ribbon{order:2;margin:1.6dvh 0 0;font-size:clamp(12px,3.6vw,23px);z-index:1}
+ .coverSlot{position:relative;order:3;width:100%;flex:1;inset:auto}
+ .coverArt{
+  width:min(202cqw,184cqh);
+  left:clamp(50cqw,100cqw - 50.6cqh,72.5cqw);
+  translate:-72.5% -50%;
+ }
+ .coverArt:before{mask-image:linear-gradient(transparent,#000 14%,#000 91%,transparent)}
+ .coverArt .poke span{left:max(55%,calc(92px - 40%))}
+ .expandArt{bottom:4%;left:3%;right:auto}
+ .homeActions{
+  order:4;display:grid;grid-template-columns:1fr 1fr;gap:clamp(11px,1.85dvh,20px) 10px;
+  width:min(91vw,480px);position:relative;z-index:1;margin-bottom:1.5dvh
+ }
+ .home .homeActions button{width:100%;font-size:clamp(14px,3.8vw,20px);letter-spacing:0;gap:5px;
+  margin:0;padding:5px 2px;min-height:clamp(44px,6.2dvh,62px)}
+ .home .homeActions .gold{grid-column:1/-1;width:84%;margin:auto;font-size:clamp(20px,5.7vw,28px);
+  min-height:clamp(48px,7.5dvh,74px);letter-spacing:.12em}
+ .homeActions .icon{width:1.15em;height:1.15em}
+ main .moonGate{left:2%;top:calc(max(9px,env(safe-area-inset-top)) + 51px + 13dvh);width:39px;height:39px;justify-content:center;font-size:24px;padding:0}
+ main .lost{top:52%;bottom:auto;left:50%}
+}
+@media (orientation:landscape) and ((max-height:540px) or (max-aspect-ratio:4/3)){
+ .coverSlot:before{content:"";position:absolute;inset:-18px;background:var(--picture) center/cover;filter:blur(12px)}
+ .coverSlot{z-index:-1}
+ .home{position:relative;pointer-events:none;width:50%;padding:40px 0 4px max(8px,env(safe-area-inset-left))}
+ .home button{pointer-events:auto;min-height:40px}
+ .home h1{font-size:min(9.4vw,14dvh)}
+ .home .ribbon{font-size:clamp(12px,3.7dvh,16px);margin:2dvh 0 4dvh}
+ .home .homeActions button{margin-bottom:10px;padding:5px}
+ .home .homeActions button:last-child{margin-bottom:0}
+ .expandArt{bottom:max(5px,env(safe-area-inset-bottom));right:max(5px,env(safe-area-inset-right))}
+ .moonGate{left:max(8px,env(safe-area-inset-left))}
+}
+@media (orientation:landscape) and (max-height:540px){
+ main:has(.home) nav{left:max(8px,env(safe-area-inset-left));right:auto}
+ main:has(.home) .moonGate{left:auto;right:max(8px,env(safe-area-inset-right));top:8px}
+ .homeActions .gold{font-size:18px}
+}
+@media (orientation:landscape) and (max-height:370px){
+ main:has(.home) nav .round{padding:5px}
+ .home .homeActions button{width:min(40vw,190px);font-size:15px}
+}
+@media (max-width:760px),(max-height:860px) and (pointer:coarse),(max-height:540px){
+ .wrap:has(.garage){display:block;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+ .garage{margin:auto;padding:12px}
+ .garage .line{position:sticky;bottom:0;background:var(--cream);padding:7px 0 max(9px,env(safe-area-inset-bottom));gap:5px;z-index:2;border-radius:14px}
+ .garage .line button,.garage .line select{min-height:40px;font-size:13px;padding:5px 7px}
+ .garage .line select{min-width:0;flex:1;max-width:190px}
+ dialog{max-height:calc(96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
+}
+@media (max-height:740px) and (orientation:portrait){
+ .garage{padding:8px}
+ .garage>h2{font-size:19px;margin-bottom:4px}
+ .garage .showroom{margin:5px 0}
+ .showroom .preview svg{height:clamp(80px,14dvh,112px)}
+ .garage .models{gap:4px;margin:5px 0}
+ .garage .models button{font-size:12px;padding:2px}
+ .garage .models.frogs svg{height:clamp(38px,7dvh,56px)}
+ .garage .families{margin-top:4px}
+ .garage .tourNote{font-size:11px;margin:3px 0}
+}
+@media (orientation:landscape) and (max-height:540px){
+ .garage .showroom{display:grid;grid-template-columns:32% minmax(0,1fr);margin:4px 0;gap:10px}
+ .garage .preview{display:block;padding:5px}
+ .garage .preview svg{display:block;width:100%;height:22dvh}
+ .garage .preview h2{font-size:16px}
+ .garage .preview small{display:block;font-size:11px}
+ .garage .plate{font-size:12px;padding:2px 6px}
+ .garage .models{gap:4px;margin:4px 0}
+ .garage .models button{font-size:12px;padding:2px}
+ .garage .models svg{height:clamp(34px,10dvh,54px)}
+ .garage .families{margin-top:0}
+ .garage>h2{font-size:18px;margin:0}
+}

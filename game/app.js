@@ -11,12 +11,18 @@ function home(){
  mode='home';soundtrack.scene('home');closeBox()
  main.innerHTML=`<nav><button class="shopHome" onclick="market()"><img src="goods/store.svg" alt="">清华园小卖部</button><button aria-label="声音设置" class="round soundButton" onclick="soundtrack.settings()">${soundtrack.symbol()}</button></nav>
  <section class="home"><h1>我的车呢<span>？</span></h1><div class="ribbon">清华园连连看</div>
- <button class="gold" onclick="ping();garage()">${icon('play')} 开始游戏</button>
+ <div class="homeActions"><button class="gold" onclick="ping();garage()">${icon('play')} 开始游戏</button>
  <button class="rmenu" onclick="board()">清华园风云榜</button>
- <button onclick="help()">${icon('help')} 玩法说明</button></section>`
+ <button onclick="help()">${icon('help')} 玩法说明</button></div></section>
+ <div class="coverSlot"><div class="coverArt"></div>
+ <button class="expandArt" aria-label="查看完整封面" onclick="viewCover()"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></svg></button></div>`
  installBook()
 }
 
+function viewCover(){
+ const art=$('.home').classList.contains('away')?'away':'cover'
+ show(`<div class="fullArt"><img src="${art}.webp" alt="清华园校园封面"><button onclick="closeBox()">返回首页</button></div>`)
+}
 function help(){show(`<h2>连线救出小电驴</h2><p>选车时可切换普通与困难。点击首页奇遇录查看月夜解锁进度。困难模式车辆更多、开路更长、时间更短。同一难度从宿舍连续打通四关自动上榜，每关任选一种道具用一次。请从「我的车」到标记的出口清出一条路，<b>路通即可出发</b>。点「开出去上课」立即结算，或继续冲分，时间到时若路通会自动出发。</p><p>点两辆同款车，沿棋盘内的空格横竖连接。直连得 100 分，拐一次得 120 分，拐两次得 150 分。不能穿过其他车。3 秒内再消一对可获得连击加成。</p><p>食堂饭点会有同学成对停车或离开。六教每局换门出发，绕到对面的出口，可跨区连线，不能穿楼。第四关有固定障碍和临时封路。时间到须仍有路。</p><p><b>人潮危机 · 普通和困难模式</b><br>前 8 秒可安心观察。久未消除会触发人潮，预警时消掉一对即可解除。宿舍路通后永久安全，其余关卡保护 10 秒，之后可能再堵。名牌可全关禁停 30 秒。</p><p>5 连击冻结拥堵 5 秒，10 连击免疫人潮 10 秒。8 和 15 连击分别让 1 对、3 对车离场。普通李兆基关卡的 10 连击免疫为 8 秒，15 连击移走 2 对。点小地图定位，点中心恢复全景。出路可以任意转弯。车旁数字表示沿途最少要清走的车辆数。通关赚积分，在清华园小卖部购买道具，从背包使用。豆角提示、学生会名牌、阿姨洗牌和定点挪车均需购买。死局自动免费洗牌。</p><button class="gold" onclick="closeBox()">知道了</button>`)}
 const stages=['','紫荆宿舍','紫荆食堂','六教','李兆基大楼']
 let level=Number(new URLSearchParams(location.search).get('level'))
