@@ -129,9 +129,11 @@ body:has(#nl-badge-frame) {background-color:#ffedc8}
    that keep the badge fixed. Let the map measure the actual remaining height. */
 @media (max-width:760px),(max-height:540px),(pointer:coarse){
  .play.match.hosted{
+  --badge-space:calc(64px + env(safe-area-inset-bottom,0px));
   height:calc(100vh - 64px);
-  height:calc(100dvh - 64px - env(safe-area-inset-bottom,0px));
+  height:calc(100dvh - var(--badge-space));
  }
+ .match.hosted .magnify{translate:0 var(--badge-space)}
  body:has(.match.hosted){background:var(--cream)}
  #nl-badge-frame{max-width:100%}
 }

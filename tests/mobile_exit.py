@@ -39,6 +39,10 @@ with sync_playwright() as p:
               return r.right<=innerWidth && r.bottom<=innerHeight-64 &&
                 [.08,.5,.92].every(x=>b.contains(document.elementFromPoint(r.left+x*r.width,r.y+r.height/2)))
             }"""),(w,h,stage)
+            assert t.evaluate("""()=>[...document.querySelectorAll(".magnify button")].every(el=>{
+              const r=el.getBoundingClientRect()
+              return r.top>=0 && el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+            })"""),(w,h,stage,"zoom")
             t.tap('#leave')
             t.evaluate("document.querySelector('#mine').getAnimations().forEach(a=>a.finish())")
             if stage<4:
