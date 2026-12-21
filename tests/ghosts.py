@@ -18,10 +18,12 @@ with sync_playwright() as p:
     t.route('**/api/**',lambda r:r.abort())
     t.goto(url)
     t.evaluate('sound=false')
-    for w,h in [(320,568),(375,760),(393,852),(568,320),(844,390),(1280,720)]:
+    for w,h in [(320,568),(375,760),(393,852),(568,320),(844,390),(800,600),(1280,720)]:
         t.set_viewport_size(dict(width=w,height=h))
         for level in [1,2,3,4]:
             i=t.evaluate("""n=>{
+              // Include a north-facing exit in the space below the timer.
+              if(n===3)sessionStorage.setItem('six-gates',JSON.stringify({last:'东门',left:['南门']}))
               start(n);resizeBoard(1)
               if(document.querySelectorAll('.rear').length!==lot.back.flat().length)throw Error('count')
               const i=lot.back.findIndex(s=>s.length===(n>2?2:1))
@@ -42,7 +44,7 @@ with sync_playwright() as p:
             overlap=t.evaluate("""()=>{
               const r=$('#rearPreview').getBoundingClientRect()
               const hits=[]
-              for(const s of ['.magnify','#rushMeter','#time','#exit','#permit']){
+              for(const s of ['.scoreboard','.magnify','#rushMeter','#time','.soundButton','[aria-label=暂停]','#exit','#permit']){
                 if(s==='#permit')$(s).hidden=false
                 const f=$(s).getBoundingClientRect()
                 if(Math.min(r.right,f.right)>Math.max(r.left,f.left)&&Math.min(r.bottom,f.bottom)>Math.max(r.top,f.top))hits.push(s)
@@ -62,12 +64,19 @@ with sync_playwright() as p:
             const [a,b]=lot.pair()
             const i=lot.back[a].length?a:b,k=i===a?b:a
             const next=lot.back[i].at(-1)
+            // Isolate a manual reveal from the 8/15-combo auto-departures.
+            // They can remove the newly uncovered bike in the same turn.
+            chainAt=-Infinity
             pick(i);pick(k)
             if($('#rearPreview img'))throw Error('stale preview')
             if(document.querySelectorAll('.rear').length!==lot.back.flat().length)throw Error('ghost mismatch')
-            if(next!=null&&lot.cells[i]===next)revealed++
+            if(next!=null){
+              if(lot.cells[i]!==next)throw Error('wrong front '+n+' seed '+lot.seed)
+              revealed++
+            }
           }
-          if(!revealed||!road)throw Error('no reveal or exit')
+          if(!road)throw Error('no exit '+n+' seed '+lot.seed)
+          if(!revealed)throw Error('no manual reveal '+n+' seed '+lot.seed)
         }""",n)
     t.evaluate("""()=>{
       difficult=true;start(1)
