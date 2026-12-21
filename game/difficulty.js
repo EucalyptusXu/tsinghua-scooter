@@ -18,7 +18,7 @@ function difficultyControls(n){
  <small class="dInfo">${stages[n]} · ${count} 辆 · ${seconds} 秒 · 打通出口即可过关</small>`
 }
 function hardParking(n,portrait,owner,gate='南门'){
- const dims=[null,[[12,6],[6,12]],[[14,11],[12,14]],[[18,16],[16,18]],[[16,18],[16,18]]]
+ const dims=[null,[[12,6],[6,12]],[[14,11],[12,14]],[[18,16],[14,20]],[[16,18],[16,18]]]
  const [c,r]=dims[n][+portrait]
  const side=n===3&&(gate==='东门'||gate==='西门')
  const pool=hardSeeds[n+'-'+(side?r:c)]
@@ -27,6 +27,8 @@ function hardParking(n,portrait,owner,gate='南门'){
 
 // Pre-screened deals by level and canonical width.
 const hardSeeds={
+ "3-14":[86,142,145,204,211,247,267,329,349,368,461,490,505,513,525,553,558,579,612,757,837,907,913,948,1002,1110,1221,1229,1241,1315,1384,1394],
+ "3-20":[124,125,184,258,526,648,1132,1313,2005,2264,2303,2864,2896,3053,3072,3232,3239,3303,3450,3586,3650,3897,4344,4530,5245,5255,5297,5349,5384,5423,6069,7145],
  "1-12": [
   1788458060,
   1697034193,

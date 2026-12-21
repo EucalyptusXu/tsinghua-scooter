@@ -1,6 +1,6 @@
 // One continuous parking graph. Gate labels are landmarks, not barriers.
 function ringArt(){
- return '<div id="sixHall"><b>北门</b><b>东门</b><b>南门</b><b>西门</b><strong>第六教学楼</strong></div>'
+ return `<div id="sixHall" style="top:${(lot.northEdge+lot.hallRows/2)*100/lot.rows}%;height:${lot.hallRows*100/lot.rows}%"><b>北门</b><b>东门</b><b>南门</b><b>西门</b><strong>第六教学楼</strong></div>`
 }
 const gateColors={'楼间':'#b78624','北门':'#5073a3','东门':'#ac5431','南门':'#7149a8','西门':'#297866'}
 function drawMini(){
@@ -46,7 +46,10 @@ function focusGate(e){
  // The canvas includes an eight-pixel border around the logical map.
  const x=((e.clientX-r.left)/r.width*240-8)/224
  const y=((e.clientY-r.top)/r.height*176-8)/160
- centerMap(x*lot.cols,y*lot.rows,zoom)
+ // A portrait overview opens the tapped sector at touch-friendly scale.
+ const rect=$('#board').getBoundingClientRect()
+ const factor=zoom===1&&portraitMap()?Math.max(1.4,40/Math.min(rect.width/lot.cols,rect.height/lot.rows)):zoom
+ centerMap(x*lot.cols,y*lot.rows,factor)
 }
 let moving,nextMove
 function resetMove(){

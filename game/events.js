@@ -44,7 +44,7 @@ function centerMap(x,y,factor){
 function focusCar(){
  const board=$('#board').getBoundingClientRect()
  // Keep the smaller cell dimension usable on short landscape screens.
- const factor=Math.max(innerWidth<600?1.5:1.32,(Math.min(innerWidth,innerHeight)<=600?40:34)/Math.min(board.width/lot.cols,board.height/lot.rows))
+ const factor=Math.max(innerWidth<600?1.5:1.32,(Math.min(innerWidth,innerHeight)<=600?40:34)*zoom/Math.min(board.width/lot.cols,board.height/lot.rows))
  centerMap(...lot.origin,factor)
 }
 function focusPair([a,b]){

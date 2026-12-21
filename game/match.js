@@ -14,7 +14,7 @@ function start(stage=level,match=null,moon=false){
  const dining=level===2,ring=level>=3,twin=level===4
  closeBox();session++
  const vertical=innerHeight>innerWidth*1.15
- lot=difficult?hardParking(level,vertical,car[0],level===3?nextGate():undefined):twin?parking(18,21,car[0],false,true):ring?parking(vertical?14:16,vertical?16:14,car[0],false,true,undefined,nextGate()):dining?parking(vertical?10:14,vertical?13:9,car[0],true):parking(vertical?5:10,vertical?10:5,car[0])
+ lot=difficult?hardParking(level,vertical,car[0],level===3?nextGate():undefined):twin?parking(18,21,car[0],false,true):ring?parking(vertical?12:16,vertical?18:14,car[0],false,true,undefined,nextGate()):dining?parking(vertical?10:14,vertical?13:9,car[0],true):parking(vertical?5:10,vertical?10:5,car[0])
  score=combo=best=pairs=0;chainAt=-Infinity;selected=null;used=[0,0,0,0];badgeEnd=0;targeting=false;road=null
  prepareSecrets()
  openTourStage()
@@ -37,6 +37,7 @@ function start(stage=level,match=null,moon=false){
  <div id="permit" hidden><img src="goods/1.webp" alt="">禁止停车 <span></span></div>
  <div id="raceEvent"></div><footer><div class="tools"><button onclick="market()"><img src="goods/store.svg" alt="">商店</button><button onclick="market('bag')"><img src="goods/bag.svg" alt="">背包</button></div>
  ${ring?'<canvas id="mini" width="240" height="176" aria-label="关卡小地图，点门区定位，点中心复位" onclick="focusGate(event)"></canvas>':''}
+ ${ring?'<button id="locate" onclick="focusCar()" aria-label="放大并定位我的车">⊕ 定位我的车<span></span></button>':''}
  <button id="leave" class="gold" hidden onclick="leaveForClass()">开出去上课 →</button>
  <div class="magnify"><button aria-label="缩小" onclick="resizeBoard(zoom/1.25)">−</button><button onclick="resizeBoard(1)" id="percent">100%</button><button aria-label="放大" onclick="resizeBoard(zoom*1.25)">＋</button></div></footer></section>`
  if(lot.hard&&!ring&&start%cols>=cols/2)$('#mine').classList.add('fromRight')
@@ -51,7 +52,8 @@ function start(stage=level,match=null,moon=false){
  mode='play';soundtrack.scene('play');campus();bindMap();paint();update()
  if(level===1&&!night&&book().missing)hideFrog()
  resetTraffic();resetMove()
- if(twin||ring&&Math.min(innerWidth,innerHeight)<=600)focusCar()
+ if(ring&&portraitMap())$('#percent').title="全景 · 点小地图放大分区"
+ else if(twin||ring&&Math.min(innerWidth,innerHeight)<=600)focusCar()
  else if(lot.hard&&ring){
    const rect=$('#board').getBoundingClientRect()
    if(Math.min(rect.width/cols,rect.height/rows)<30)focusCar()
@@ -90,7 +92,9 @@ function update(){
  if(lot.twin)roadChanged(before)
  if(lot.ring){if(road&&!lot.twin)resetMove();drawMini()}
  $('#leave').hidden=!road
+ if(lot.ring)$('#locate').hidden=!!road
  $('#rescue').textContent=road?'✓ 出口已通':lot.dense?laneSummary():'最少挡 '+lot.blockers()+' 辆'
+ if(lot.ring && !road)$("#locate span").textContent=(lot.twin?"":lot.gate+" · ")+$("#rescue").textContent
  $('#rescue').classList.toggle('ready',!!road)
  $('#exit').classList.toggle('ready',!!road)
  const route=road?[lot.origin.map(n=>100*n),...road.map(xy),lot.destination.map(n=>100*n)]:[]

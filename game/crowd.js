@@ -90,7 +90,7 @@ function approaches(i){
  if(level===2)return [y<d?[near?-2:c+2,y]:[x,r+2],[c/2,d-.5]]
  const zone=lot.zone(i)
  if(zone==='楼间')return [[x,y<r/2?-2:r+2],[near?c/2-1:c/2+1,r/2]]
- if(zone==='北门')return [[x,-2],[lot.dense?(near?5:13):lot.twin?(near?4.5:11.5):c/2,d-(lot.dense?12:lot.twin?9:8)]]
+ if(zone==='北门')return [[x,-2],[lot.dense?(near?5:13):lot.twin?(near?4.5:11.5):c/2,d-(lot.dense?12:lot.twin?9:lot.hallRows)]]
  if(zone==='南门')return [[x,r+2],[lot.dense?(near?5:13):lot.twin?(near?4.5:11.5):c/2,d]]
  return [[near?-2:c+2,y],[near?w:c-w,r/2]]
 }

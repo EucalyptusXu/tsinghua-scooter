@@ -36,6 +36,8 @@ with sync_playwright() as p:
  }""")
  print(ev('[pairs,lot.cells.filter(m=>m!=null).length,book()]'))
  assert ev("book().parade&&lot.cells.filter(m=>m!=null).length===38")
+ assert t.locator(".discovery img").get_attribute("src")=="album/crew0.webp"
+ assert t.locator(".parade img.milk").count()==4
  assert "奶蛙保护协会会长" in t.inner_text(".discovery")
  t.click(".discovery button")
  assert ev("mode==='play'")

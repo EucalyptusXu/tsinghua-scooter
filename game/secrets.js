@@ -14,6 +14,8 @@ function moonReady(){
  const [a,b,c]=moonProgress()
  return a===4&&b>0&&c===3
 }
+function albumCard(i){return i===2?'album/crew0.webp':'album/card'+i+'.webp'}
+function runner(i){return `<img class="milk" src="album/crew${i}.webp" alt="">`}
 function milk(face=''){
  const eyes=face==='sleep'||face==='blink'?'<path d="M27 39q6 5 12 0m22 0q6 5 12 0"/>':[33,67].map(x=>`<circle cx="${x}" cy="38" r="8" fill="#98b764"/><circle cx="${x-1}" cy="38" r="5" fill="#211d28"/><circle cx="${x-2}" cy="36" r="1" stroke="white"/>`).join('')
  return `<svg class="milk" viewBox="0 0 100 104" fill="none" stroke="#61392b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -36,7 +38,7 @@ function installBook(){
  const d=book()
  touches=0
  $('nav').insertAdjacentHTML('afterbegin',`<button class="notebook" onclick="diary()" aria-label="清华园日记"><svg viewBox="0 0 28 28" width="23" height="23" fill="#ffe391" stroke="#432e5d" stroke-width="2" stroke-linejoin="round"><path d="M5 3H23V25H5Z"/><path d="M2 8H8M2 14H8M2 20H8M11 9H20M11 14H17"/></svg>日记</button>`)
- $('nav').insertAdjacentHTML('afterbegin',`<button class="journal" onclick="journal()" aria-label="清华园奇遇录"><img src="album/card2.webp" alt="">奇遇录</button>`)
+ $('nav').insertAdjacentHTML('afterbegin',`<button class="journal" onclick="journal()" aria-label="清华园奇遇录"><img src="album/crew0.webp" alt="">奇遇录</button>`)
  if(moonReady())main.insertAdjacentHTML('beforeend','<button class="moonGate" onclick="startNight()" aria-label="凌晨的清华园">☾</button>')
  if(d.missing){
    $('.home h1').innerHTML='我的蛙呢<span>？</span>'
@@ -49,7 +51,7 @@ function installBook(){
 function discovery(index,title,reward,detail,next,action){
  const inGame=mode==='play'
  if(inGame){paused=performance.now();mode='discovery'}
- show(`<section class="discovery"><img src="album/card${index}.webp" alt="">
+ show(`<section class="discovery"><img src="${albumCard(index)}" alt="">
  <small>✦　清华园奇遇录 · ${action}　✦</small>
  <h2>${title}</h2><strong>${reward}</strong><p>${detail}</p>
  <button class="gold">${inGame?'继续游戏':mode==='result'?'查看结算':'知道了'}</button></section>`)
@@ -76,7 +78,7 @@ function journal(){
  [a===4,'普通模式通关',a+'/4'],
  [b>0,'任一困难关通关',Math.min(1,b)+'/1']]
  show(`<section class="journalPage"><small>清华园手记　✦　${pages.filter(r=>r[0]).length} / 4</small><h2>清华园奇遇录</h2>
- ${pages.map(([open,title,hint,reward],i)=>`<article class="${open?'known':''}"><img src="album/card${i}.webp" alt=""><div><b>0${i+1}　${open?title:'？？？'}</b><p>${open?reward:hint}</p></div></article>`).join('')}
+ ${pages.map(([open,title,hint,reward],i)=>`<article class="${open?'known':''}"><img src="${albumCard(i)}" alt=""><div><b>0${i+1}　${open?title:'？？？'}</b><p>${open?reward:hint}</p></div></article>`).join('')}
  <section class="moonList"><b>☾　月夜入场清单</b>
  ${tasks.map(([done,label,count])=>`<div class="${done?'done':''}"><span>${done?'✓':'○'}　${label}</span><strong>${count}</strong></div>`).join('')}
  ${missing.length?`<p>还差 · ${missing.join('、')}</p>`:''}</section>
@@ -201,13 +203,13 @@ function afterMatch(model,a,b){
      for(const i of [u,v]){
        lot.cells[i]=null;cell(i).outerHTML=tileHTML(null,i)
        const [x,y]=xy(i)
-       $('#board').insertAdjacentHTML('beforeend',`<i class="jumpFrog" style="left:${x/lot.cols}%;top:${y/lot.rows}%">${milk()}</i>`)
+       $('#board').insertAdjacentHTML('beforeend',`<i class="jumpFrog" style="left:${x/lot.cols}%;top:${y/lot.rows}%">${runner(i%3+1)}</i>`)
      }
      removed++
    }
    broadcast('发现黄色生物！奶蛙出逃 · 带走 '+removed+' 对车',playClock(),'arrival',4200)
  }
- $('.match').insertAdjacentHTML('beforeend',`<div class="parade" aria-hidden="true">${milk('hat')}<div>${milk('pink')}${milk('hat')}${bike([15])}${milk('cross')}</div></div>`)
+ $('.match').insertAdjacentHTML('beforeend',`<div class="parade" aria-hidden="true">${runner(1)}<div>${runner(2)}${runner(1)}${bike([15])}${runner(3)}</div></div>`)
  const node=$('.parade'),jumpers=document.querySelectorAll('.jumpFrog')
  setTimeout(()=>{node.remove();jumpers.forEach(el=>el.remove())},4600)
  if(firstParade)discovery(2,'奶蛙集体出逃','获得称号 · 奶蛙保护协会会长',removed?'奶蛙们顺路帮你挪走了 '+removed+' 对车！':'奶蛙们排着队溜走了！',!wasReady&&moonReady()?()=>moonNotice():null,'新彩蛋')

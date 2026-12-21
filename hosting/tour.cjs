@@ -7,7 +7,7 @@ function verifyTour(stages,hard){
  check(Array.isArray(stages)&&stages.length===4)
  const total={time:0,score:0,pairs:0,best:0}
  const shapes=hard?[72,124,224,188]:[50,96,160,224]
- const sizes=hard?['12x6 6x12','14x11 12x14','18x16 16x18','16x18']:['10x5 5x10','14x9 10x13','16x14 14x16','18x21']
+ const sizes=hard?['12x6 6x12','14x11 12x14','18x16 16x18 14x20','16x18']:['10x5 5x10','14x9 10x13','16x14 14x16 12x18','18x21']
  for(const [i,s] of stages.entries()){
    const {cols,rows,seed,gate,types,log,time,tool}=s
    check(s.stage===i+1&&s.hard===hard&&Number.isInteger(time)&&time>0&&time<=(hard?[70,95,140,165]:[90,120,180,190])[i]*1000)

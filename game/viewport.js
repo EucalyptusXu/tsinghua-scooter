@@ -1,4 +1,5 @@
 let zoom=1,dragX=0,dragY=0,startAt
+function portraitMap(){return innerWidth<=600&&innerHeight>innerWidth*1.15}
 function resizeBoard(value,anchor){
  const v=$('#view'),field=$('#field')
  const {rows,cols}=lot
@@ -16,20 +17,23 @@ function resizeBoard(value,anchor){
  if(lot.hard&&!lot.ring)pitch=Math.min(pitch,width*(tall ? .96 : .84)/cols)
  const sideGate=lot.ring&&lot.destination[1]>0&&lot.destination[1]<rows
  const compact=lot.ring&&h<=540&&w>=490
- const top=compact?76:lot.ring?Math.max(h*.125,w<=600?106:82):0
- const bottom=compact?68:lot.ring?Math.max(h*.16,w<=600?104:80):0
+ const portrait=portraitMap()&&w<h
+ const top=portrait&&lot.ring?(sideGate?104:112):compact?76:lot.ring?Math.max(h*.125,w<=600?106:82):0
+ const bottom=portrait&&lot.ring?(sideGate?76:96):compact?68:lot.ring?Math.max(h*.16,w<=600?104:80):0
  if(sideGate)pitch=Math.min(pitch,(width-30*zoom)/ (cols+1))
  let unit=lot.ring?(h-top-bottom)*zoom/rows:lot.dining?height*(tall?Math.min(.056,(Math.min(.865,1-88/h)-78/h)/13):0.082):height*(tall ? 0.058 : 0.095)
  if(lot.hard&&!lot.ring)unit*=lot.dining?(tall?13:9)/rows:(tall?10:5)/rows
  // Reduce surplus space on the longer axis without shrinking the bikes.
  if(pitch>unit)pitch=unit+(pitch-unit)*.6
  if(lot.ring&&pitch>unit*1.65)pitch=unit*1.65
- if(lot.ring&&unit>pitch)unit=pitch+(unit-pitch)*.65
- const center=lot.ring ? 0.5+(top-bottom)/(2*h):lot.dining?(tall ? Math.min(.865,1-88/h)-rows*.5*unit/height : 0.50):tall ? 0.542 : 0.608
+ if(!portrait&&lot.ring&&unit>pitch)unit=pitch+(unit-pitch)*.65
+ // Fill the vertical space between the dorm entrance and exit.
+ if(portrait&&tall&&!lot.ring&&!lot.dining)unit=Math.max(h*.5,h-246)*zoom/rows
+ const center=portrait&&tall&&!lot.ring&&!lot.dining ? .5+21/h:lot.ring ? 0.5+(top-bottom)/(2*h):lot.dining?(tall ? Math.min(.865,1-88/h)-rows*.5*unit/height : 0.50):tall ? 0.542 : 0.608
  // Keep the full map centered. While zoomed, allow even the outermost
  // bays to move well inside the controls, without losing the whole board.
  const mobile=lot.ring&&zoom>1&&Math.min(w,h)<=600
- const marginX=mobile?Math.min(w*.32,116):0,marginY=mobile?Math.min(h*.44,176):0
+ const marginX=mobile&&portrait?4:mobile?Math.min(w*.32,116):0,marginY=mobile&&portrait?Math.max(top,bottom):mobile?Math.min(h*.44,176):0
  const bx=mobile?Math.max(0,(cols*pitch-w)/2+marginX): (width-w)/2
  const by=mobile?Math.max(0,(rows*unit-h)/2+marginY+Math.abs(center-.5)*height): (height-h)/2
  dragX=Math.max(-bx,Math.min(bx,dragX))

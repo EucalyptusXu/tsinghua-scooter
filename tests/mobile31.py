@@ -12,6 +12,9 @@ with sync_playwright() as p:
         t.set_viewport_size(dict(width=w,height=h))
         for stage in [3,4]:
             ev(f'sound=false;start({stage})')
+            if w<h:
+                assert ev("zoom===1")
+                t.tap('#locate')
             assert ev("""()=>{const r=$('.tile').getBoundingClientRect()
               return Math.min(r.width,r.height)>=39.9}"""),(w,stage)
             old=ev('zoom')

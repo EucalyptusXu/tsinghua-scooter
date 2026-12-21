@@ -2,7 +2,9 @@
 // direction separately: the approach direction affects the next turn cost.
 function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门',drawRandom=rand,building=''){
  // Transform the tested south-to-north deal, including solver tie breaks.
- const six=ring&&(cols*rows===224||cols*rows===288&&building!=='twin')
+ // A seven-row courtyard leaves five/six ranks of parking above and below.
+ const upright=ring&&((cols===12&&rows===18)||(cols===14&&rows===20))
+ const six=ring&&(upright||cols*rows===224||cols*rows===288&&building!=='twin')
  const sideways=six&&(gate==='东门'||gate==='西门')
  const width=sideways?rows:cols,height=sideways?cols:rows
  function orient(i){
@@ -23,14 +25,17 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
  // Three sides of the hall. Trim the two outer corners of the forecourt.
  const twin=ring&&!six
  const dense=twin&&cols===18&&rows===21
- const hard=twin?rows===18:six?size===288:dining?size>130:size===72
+ const hard=twin?rows===18:six?size===288||size===280:dining?size>130:size===72
  const north=hard||dense?4:3
- const depth=twin?north+(dense?12:9):ring?rows/2+4:dining?(cols===14?3:4):0
+ const hallRows=upright?7:8
+ const northEdge=Math.floor((rows-hallRows)/2)+Number(upright&&gate==='北门')
+ const sourceDepth=sideways?height/2+4:Math.floor((height+hallRows)/2)
+ const depth=twin?north+(dense?12:9):ring?northEdge+hallRows:dining?(cols===14?3:4):0
  const wing=twin?2:ring?cols/2-4:cols===14?3:2
  const bays=cells.map((_,i)=>{
    const x=Math.min(i%cols,cols-1-i%cols),y=Math.floor(i/cols)
    if(twin)return x<wing||x===cols/2-1||y<north||y>=depth
-   if(ring)return x<wing||y<depth-8||y>=depth
+   if(ring)return x<wing||y<northEdge||y>=depth
    return !dining||((y>=depth||x<wing)&&
      (y<rows-2||x>=(cols===14?1:2)+(y===rows-1?(cols===12?2:1):0)))
  })
@@ -47,7 +52,7 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
    entry=(dy<0?16:3)*cols+(flip?b:a)
    goal=(dy<0?0:20)*cols+(flip?a:b)
  }
- const sourceStart=six?(height/2+4)*width+width/2-1:twin?entry:dining&&hard?depth*cols+(roll(2)?wing:cols-1-wing):ring||dining ? depth*cols+cols/2-1 : hard?(roll(2)?1:cols-2):cols===10 ? [2,3,6,7][roll(4)] : 2
+ const sourceStart=six?sourceDepth*width+width/2-1:twin?entry:dining&&hard?depth*cols+(roll(2)?wing:cols-1-wing):ring||dining ? depth*cols+cols/2-1 : hard?(roll(2)?1:cols-2):cols===10 ? [2,3,6,7][roll(4)] : 2
  const sourceExit=six?width/2-2+roll(4):twin?goal:dining&&hard?size-cols+(sourceStart%cols===wing?cols-1-(cols===12?4:2):(cols===12?4:2)):dining ? size-cols+(roll(2)?3:cols-4) : size-1-sourceStart
  const start=orient(sourceStart),exit=orient(sourceExit)
  const obstacles=new Map(),closed=new Set()
@@ -165,7 +170,7 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
          if(!left)return [a,b]
          const end=a===start||b===start||a===exit||b===exit
          const row=Math.floor(u/width)
-         const center=(ring?Math.min(row,Math.abs((six?height/2+4:depth)-row)):0)
+         const center=(ring?Math.min(row,Math.abs((six?sourceDepth:depth)-row)):0)
            +Math.abs(u%width-sourceStart%width)+Math.abs(v%width-sourceExit%width)
          value=-100*left+30*Number(end)-center+path.length
        }
@@ -251,7 +256,7 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
    }else if(six){
      // Pairs straddle the seams, including one on the way to the exit.
      for(const base of [width,(height-2)*width]){
-       for(const edge of [width/2-4,width/2+4])cells[orient(base+edge-1)]=cells[orient(base+edge)]=draw()
+       for(const edge of [width/2-4,width/2+(sideways&&upright?3:4)])cells[orient(base+edge-1)]=cells[orient(base+edge)]=draw()
      }
    }
    if(dining){
@@ -261,7 +266,7 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
    for(const i of order)if(bays[i]&&cells[i]==null)cells[i]=rest.splice(roll(rest.length),1)[0]
  }
  deal()
- return {seed,gate,profile,dense,hard,obstacles,closed,variant,dx,dy,twin,ring,zone,cols,rows,bays,depth,wing,types,dining,cells,start,exit,link,pair,shuffle,reachable,blockers,hint}
+ return {seed,gate,profile,dense,hard,obstacles,closed,variant,dx,dy,twin,ring,zone,cols,rows,hallRows,northEdge,bays,depth,wing,types,dining,cells,start,exit,link,pair,shuffle,reachable,blockers,hint}
 }
 function multiplier(combo){
  return combo>=10?3:combo>=8?2.5:combo>=5?2:combo>=3?1.5:combo>=2?1.2:1
@@ -270,6 +275,8 @@ function multiplier(combo){
 // Layouts replayed with pair() until the first reachable route.
 // Dorm 12–16, dining 17–22, ring 24–32, twin 38–48. Recheck after solver changes.
 const routeSeeds={
+ "12x18":[7,13,38,44,56,76,78,83,89,91,97,115,130,146,150,157,161,172,174,184,208,219,220,233,234,253,259,263,268,290,292,294,299,300,305,307,340,350,354,360,366,382,425,426,445,466,472,480,485,495,516,530,531,536,537,553,554,565,571,579,596,597,605,609],
+ "18x12":[13,73,91,98,105,108,111,118,145,163,166,171,216,223,251,253,259,268,272,274,288,307,348,352,353,369,386,389,390,418,429,448,451,461,472,481,485,502,541,544,549,555,561,565,580,604,605,620,621,652,654,663,667,713,730,776,797,831,859,892,905,907,916,952],
  "18x21":[1192443908,773918837,1851861494,2130289399,2891831700,1817151405,3289540610,1984257955,582911880,112888209,803694150,3837343255,3727163240,1196799785,173017734,1048944179,244107052,1494041573,755857058,1451102979,762556624,3069063473,241953026,4250381019,2037546076,2501905961,3638399742,2389596651,987966900,1615194565,1424705498,4273563963,4256373032,3326840149,702722322,3651939075,1064944308,4007332841,2438316138,1328373223,934396740,1380495273,3447275678,1166435663,1239080288,545942205,2446793678,1436668067,1374160212,282538021,2582968754,704736147,2026667112,2849505009,2703851254,3215566619,2284054552,1016330381,1639896538,2988236531,3336859812,172099061,3913731854,3658285683],
  "16x16":[831056492, 260931841, 3929271828, 465361024, 3119796785, 874219390, 656450447, 2135715697, 1509088388, 3741326023, 3375630555, 481844402, 1939528203, 320578117, 2165538835, 1116713400, 613287549, 4281627536, 2641096001, 1000564466, 3655000227, 2458248267, 817716732, 3859429410, 3493733942, 621529238, 825958421, 1269737996, 2044291830, 3114698714, 38064827, 3340709346, 2175734977, 2584593343, 578366340, 339015948, 2627756241, 4028937384, 747874314, 2205558115, 565026580, 4233366567, 4276529465, 2840427113, 1608753944, 1425906210, 2439810436, 1243058476, 3337565728, 1514186459, 4168622220, 1296417516, 2366824400, 486942473, 2571253583, 2170636906, 1544009597, 1382743312, 960545186, 3636562396, 1369403552, 2827087353, 2813747593, 990368324],
 

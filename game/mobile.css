@@ -137,3 +137,38 @@ body:has(#nl-badge-frame) {background-color:#ffedc8}
  body:has(.match.hosted){background:var(--cream)}
  #nl-badge-frame{max-width:100%}
 }
+
+/* Portrait campus: keep the gate signs inside the courtyard. */
+@media (max-width:600px) and (orientation:portrait){
+ .ring #sixHall{background-size:96% 92%;background-position:center}
+ .ring #sixHall b{font-size:10px;padding:1px 5px}
+ .ring #sixHall b:nth-child(2){left:90%}
+ .ring #sixHall b:nth-child(4){left:10%}
+ .ring #sixHall strong{font-size:11px;letter-spacing:1px}
+ .ring #percent:after{content:" 全景";font-size:10px}
+ .meal:not(.ring) .tall .hall{height:34%;background-size:100% 100%}
+}
+#locate{display:none}
+@media (max-width:600px) and (orientation:portrait){
+ .ring #locate:not([hidden]){
+  display:block;order:2;min-height:42px;padding:4px 7px;
+  background:#7045ad;color:white;font-size:clamp(11px,3.3vw,14px);white-space:nowrap
+ }
+ .ring #mini{order:3}
+ .ring #leave{order:2}
+ .ring .tower{scale:.97 .9}
+ .ring .tall #exit.southExit{margin-top:0}
+ .ring #tiles .tile svg{scale:1.06}
+ .match:not(.meal) #field.tall:before{background-size:187% 113%}
+}
+@media (max-width:600px) and (orientation:portrait){
+ .ring #locate span{display:block;margin-top:2px;color:#ffe88b;font-size:10px}
+ .ring #mine:not(.depart) b{display:none}
+ .ring #mine:not(.depart):after{
+  content:"▼";position:absolute;top:-56%;left:50%;translate:-50% 0;
+  color:#802faf;text-shadow:0 1px 2px white,-1px -1px white,1px -1px white;
+  font-size:clamp(10px,calc(var(--unit)*.5),20px)
+ }
+ .ring #mine:not(.depart){background:#ffe376c9;border-radius:50%;box-shadow:0 0 0 2px #75339d}
+ .ring footer{gap:4px}
+}
