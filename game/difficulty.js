@@ -1,4 +1,4 @@
-let difficult=new URLSearchParams(location.search).get('difficulty')==='hard'
+let difficult=new URLSearchParams(typeof location==='undefined'?'':location.search).get('difficulty')==='hard'
 const normalLevels=[null,[50,90],[96,120],[160,180],[224,190]]
 const hardLevels=[null,[72,70],[124,95],[224,140],[188,165]]
 function chooseDifficulty(on){
@@ -266,3 +266,5 @@ const hardSeeds={
   2366824400
  ]
 }
+
+if(typeof module!=='undefined')module.exports=hardSeeds

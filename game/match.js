@@ -1,26 +1,25 @@
-let normalTools
 const rand=n=>Math.floor(Math.random()*n)
 let lot,score,combo,best,chainAt,selected,until,paused,road,pairs,session=0,notice
 function start(stage=level,match=null,moon=false){
  night=moon
- round=match;demoted=false;crowd=null
- if(round)difficult=false
+ crowd=null
  level=stage
  // Keep the chosen level on reload, including when entering from the canteen.
  const url=new URL(location.href)
- if(round||night)url.searchParams.delete('difficulty')
- if(round||url.searchParams.get('level')!==String(level)){
+ if(night)url.searchParams.delete('difficulty')
+ if(url.searchParams.get('level')!==String(level)){
    url.searchParams.set('level',level)
    history.replaceState(history.state,'',url)
  }
  const dining=level===2,ring=level>=3,twin=level===4
  closeBox();session++
  const vertical=innerHeight>innerWidth*1.15
- lot=round?round.engine.lot:difficult?hardParking(level,vertical,car[0],level===3?nextGate():undefined):twin?parking(18,21,car[0],false,true):ring?parking(vertical?14:16,vertical?16:14,car[0],false,true,undefined,nextGate()):dining?parking(vertical?10:14,vertical?13:9,car[0],true):parking(vertical?5:10,vertical?10:5,car[0])
+ lot=difficult?hardParking(level,vertical,car[0],level===3?nextGate():undefined):twin?parking(18,21,car[0],false,true):ring?parking(vertical?14:16,vertical?16:14,car[0],false,true,undefined,nextGate()):dining?parking(vertical?10:14,vertical?13:9,car[0],true):parking(vertical?5:10,vertical?10:5,car[0])
  score=combo=best=pairs=0;chainAt=-Infinity;selected=null;used=[0,0,0,0];badgeEnd=0;targeting=false;road=null
  prepareSecrets()
+ openTourStage()
  const {rows,cols,start,exit}=lot
- const duration=night?150:round?round.engine.limit/1000:(lot.hard?hardLevels:normalLevels)[level][1]
+ const duration=night?150:(lot.hard?hardLevels:normalLevels)[level][1]
  main.innerHTML=`<section class="play match ${lot.dense?'dense':''} ${lot.hard?'hard':''} ${twin?'meal ring twin':ring?'meal ring':dining?'meal':''}">
  <header><div class="scoreboard"><b class="place">${stages[level]}</b><div class="points"><span id="points"></span> 分</div></div>
  <div id="time">${String(Math.floor(duration/60)).padStart(2,'0')}:${String(duration%60).padStart(2,'0')}</div><button aria-label="暂停" onclick="pause()">${icon('pause')}</button><button aria-label="声音设置" class="soundButton" onclick="soundtrack.settings()">${soundtrack.symbol()}</button></header>
@@ -40,8 +39,6 @@ function start(stage=level,match=null,moon=false){
  ${ring?'<canvas id="mini" width="240" height="176" aria-label="关卡小地图，点门区定位，点中心复位" onclick="focusGate(event)"></canvas>':''}
  <button id="leave" class="gold" hidden onclick="leaveForClass()">开出去上课 →</button>
  <div class="magnify"><button aria-label="缩小" onclick="resizeBoard(zoom/1.25)">−</button><button onclick="resizeBoard(1)" id="percent">100%</button><button aria-label="放大" onclick="resizeBoard(zoom*1.25)">＋</button></div></footer></section>`
- normalTools=$('.tools').innerHTML
- if(round)document.querySelector('.tools').innerHTML='<strong class="raceLabel">本周排位</strong>'
  if(lot.hard&&!ring&&start%cols>=cols/2)$('#mine').classList.add('fromRight')
  if(twin)setupChallenge()
  else if(level===3)placeGates()
@@ -50,9 +47,9 @@ function start(stage=level,match=null,moon=false){
    lot.destination=[exit%cols+.5,ring?-.6:rows+.6]
  }
  if(night)nightSetup()
- else if(!round)initCrowd()
+ else initCrowd()
  mode='play';soundtrack.scene('play');campus();bindMap();paint();update()
- if(level===1&&!night&&!round&&book().missing)hideFrog()
+ if(level===1&&!night&&book().missing)hideFrog()
  resetTraffic();resetMove()
  if(twin||ring&&Math.min(innerWidth,innerHeight)<=600)focusCar()
  else if(lot.hard&&ring){
@@ -61,7 +58,7 @@ function start(stage=level,match=null,moon=false){
  }
  startAt=performance.now()
  until=startAt+duration*1000
- message(night?'先消除灯下的车，让灯光照亮归途':round?'本周排位 · 暂停或切出将转普通局':twin?challenge.intro:ring?'从'+lot.zone(start)+'出发，绕楼去'+lot.zone(exit):dining?'饭点到了！留意进出的同学':'从两端清路，同款连线最多拐两次',3800)
+ message(night?'先消除灯下的车，让灯光照亮归途':twin?challenge.intro:ring?'从'+lot.zone(start)+'出发，绕楼去'+lot.zone(exit):dining?'饭点到了！留意进出的同学':'从两端清路，同款连线最多拐两次',3800)
  ping()
 }
 function cell(i){return $('#tiles').children[i]}
@@ -82,6 +79,7 @@ function message(text,ms=1700){
 }
 function xy(i){return [(i%lot.cols+.5)*100,(Math.floor(i/lot.cols)+.5)*100]}
 function update(){
+ tourDelta()
  if(level===1)tuckFrog()
  if(night)lightBoard()
  $('#points').textContent=score
@@ -89,7 +87,7 @@ function update(){
  road=lot.reachable()
  if(crowd)crowdRoad(before)
  if(!before&&road)soundtrack.flourish([0,7,12])
- if(lot.twin&&!round)roadChanged(before)
+ if(lot.twin)roadChanged(before)
  if(lot.ring){if(road&&!lot.twin)resetMove();drawMini()}
  $('#leave').hidden=!road
  $('#rescue').textContent=road?'✓ 出口已通':lot.dense?laneSummary():'最少挡 '+lot.blockers()+' 辆'
@@ -101,7 +99,6 @@ function update(){
 function live(){
  if(mode!=='play')return false
  const now=performance.now()
- if(round)syncRace(Math.min(round.engine.limit,Math.floor(now-startAt)))
  if(now<until)return true
  finish(!!road);return false
 }
@@ -132,18 +129,7 @@ function pick(i){
  }
  const model=lot.cells[a]
  const now=performance.now()
- if(round){
-   const t=Math.floor(now-startAt)
-   if(t>=round.engine.limit){live();return}
-   syncRace(t)
-   if(!lot.link(a,i))return
-   const {gain,path}=round.engine.take(t,a,i)
-   round.log.push([t,a,i])
-   ;({score,combo,best,pairs}=round.engine.stats)
-   chainAt=now;effect(path,gain);paint();update();afterMatch(model,a,i)
-   message(road?'路通啦！出发或继续冲分':'+'+gain+' 分')
-   return
- }
+ tourPair(now-startAt,a,i)
  combo=now-chainAt<=3000?combo+1:1
  chainAt=now;best=Math.max(combo,best);pairs++
  const turns=path.length-2,bonus=multiplier(combo),gain=Math.round([100,120,150][turns]*bonus)
@@ -190,18 +176,8 @@ function effect(path,gain){
 }
 function pause(){
  if(!live())return
- if(round){
-   demoted=true;round=null;initCrowd(playClock())
-   if(road)crowdRoad(null)
-   if(lot.twin){
-     lot.closed.clear();challenge.closure=null;challenge.next=performance.now()-startAt+4500
-     paint();update();if(road)roadChanged(null)
-   }
-   $('#raceEvent').textContent=''
-   $('.tools').innerHTML=normalTools
- }
  mode='pause';paused=performance.now()
- show(`<h2>${lot.hard?"困难 · ":""}暂停中</h2>${demoted?"已转普通模式，本局不计排名。":""}<p>同款车沿空格横竖连线，最多拐两次。<br>出路可以任意转弯。${lot.dense?"<br>西、中、东分别是西侧、楼间和东侧路线。数字表示各路线最少还挡几辆车，封表示暂时不通。<br>":""}路通后点「${night?"骑车回寝":"开出去上课"}」<br>${night?"消除亮灯区的同款车，点亮相邻车位。":level>1?"保护 10 秒，之后可能再堵。到时须有路才能离场。":"或继续冲分，时间到会自动出发。"}</p>
+ show(`<h2>${lot.hard?"困难 · ":""}暂停中</h2><p>同款车沿空格横竖连线，最多拐两次。<br>出路可以任意转弯。${lot.dense?"<br>西、中、东分别是西侧、楼间和东侧路线。数字表示各路线最少还挡几辆车，封表示暂时不通。<br>":""}路通后点「${night?"骑车回寝":"开出去上课"}」<br>${night?"消除亮灯区的同款车，点亮相邻车位。":level>1?"保护 10 秒，之后可能再堵。到时须有路才能离场。":"或继续冲分，时间到会自动出发。"}</p>
  <div class="line"><button onclick="home()">回首页</button><button class="gold" onclick="resume()">继续游戏</button></div>`)
 }
 function resume(){
@@ -216,8 +192,8 @@ function finish(win,now=performance.now()){
  if(mode!=='play')return
  if(modal.open&&$('.mixer'))closeBox()
  const elapsed=Math.min(until-startAt,Math.floor(now-startAt))
- const first=win&&!night&&!wallet().first[level]
- const status=raceResult(win,Math.round(elapsed))
+
+ const status=finishTour(win,Math.max(1,Math.round(elapsed)))
  $('#leave').hidden=true
  unselect()
  document.querySelectorAll('.clue').forEach(el=>el.classList.remove('clue'))
@@ -235,17 +211,17 @@ function finish(win,now=performance.now()){
    $('#mine').insertAdjacentHTML('beforeend',milk('sleep'))
  }
  const receipt=night?'':settle(win)
- const personal=win&&!round&&!night?personalBest(elapsed):''
+ const personal=win&&!night?personalBest(elapsed):''
  const token=session
  const result=()=>{
    if(session!==token)return
    show(`<h2>${lot.hard?'困难 · ':''}${win?'小电驴得救啦！':'时间到了'}</h2><div style="width:138px;margin:auto">${bike(car)}</div>
    <p>${night?(win?'天亮了，清华园早安！':'再试试点亮回家的路吧。'):win?(lot.twin?'四关挑战完成！出发去上课！':lot.ring?'六教通关，下一站李兆基大楼！':lot.dining?'食堂通关，出发去六教！':'宿舍通关，去紫荆食堂吧！'):'出口未通，再试一次吧！'}</p>
    <h2>${score} 分</h2><p>消除 ${pairs} 对 · 最高 ${best} 连击</p>${receipt}
-   <div class="resultInfo">用时 ${(elapsed/1000).toFixed(2)} 秒 ${first?' · 已解锁本关风云榜':''}<div>${personal}</div><div id="rankStatus">${rankEscape(status.text)}</div></div>
-   ${round?`<button id="checkRank" ${status.retry?'':'hidden'} onclick="round.recheck()">重新核对成绩</button>${rankedButtons(win,status.waiting)}`:night?nightButtons(win):`
-   ${win?'<button class="boardLink" onclick="board()">查看风云榜 · 挑战排位</button>':''}
-   ${win&&level<4?`<button class="gold" onclick="enterChapter(${level+1})">下一关 · ${stages[level+1]} →</button>`:''}
+   <div class="resultInfo">用时 ${(elapsed/1000).toFixed(2)} 秒 <div>${personal}</div><div id="rankStatus">${rankEscape(status.text)}</div></div>
+   ${night?nightButtons(win):`
+   ${win&&level===4?'<button class="boardLink" onclick="board()">查看风云榜</button>':''}
+   ${win&&level<4?`<button class="gold" onclick="advanceTour()">下一关 · ${stages[level+1]} →</button>`:''}
    <div class="line"><button onclick="garage()">换辆车</button><button class="${win&&level<4?'':'gold'}" onclick="start()">再玩一次</button></div>`}
    <p><button onclick="home()">返回首页</button></p>`)
  }
@@ -259,7 +235,7 @@ function finish(win,now=performance.now()){
  anim.onfinish=()=>{
    if(session!==token)return
    const ending=night?7:6
-   const wrap=()=>!round&&!demoted&&(night||level===4)&&!wallet().stories?.[ending]?readStory(ending,result):result()
+   const wrap=()=>(night||level===4)&&!wallet().stories?.[ending]?readStory(ending,result):result()
    if(firstDawn)discovery(3,'凌晨的清华园','已解锁 · 晚安奶蛙车','天亮了！去车库选它，陪你走下一程。',wrap,'彩蛋集齐')
    else if(!wasReady&&moonReady())moonNotice(wrap)
    else wrap()
@@ -282,7 +258,7 @@ function tick(){
    dormTick(now-startAt)
    // Only one class-change event may own a parking bay at a time.
    if(night)midnight(now-startAt)
-   else if(!round){
+   else{
      crowdTick(now-startAt)
      if(lot.twin)challengeTick(now-startAt)
      else if(lot.ring&&!crowd.wave)moveTick(now-startAt)

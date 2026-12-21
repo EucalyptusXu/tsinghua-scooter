@@ -6,7 +6,8 @@ for(const f of readdirSync('game',{recursive:true})){
  if(type)files['/'+f]=[type,readFileSync('game/'+f,'base64')]
 }
 const read=f=>readFileSync(f,'utf8')
-const rules=read('game/links.js')+'\n'+read('game/race.js').replace(/ const \{parking,routeSeeds,multiplier\}=.*\n/,'')
+const hard=read('game/difficulty.js').split('const hardSeeds=')[1].split('if(typeof module')[0]
+const rules=read('game/links.js')+'\nconst tourRules={parking,routeSeeds,multiplier},tourHardSeeds='+hard+'\n'+read('hosting/tour.cjs')+'\n'+read('game/race.js').replace(/ const \{parking,routeSeeds,multiplier\}=.*\n/,'')
 mkdirSync('dist/server',{recursive:true})
 cpSync('.openai/hosting.json','dist/.openai/hosting.json')
 cpSync('hosting/drizzle','dist/drizzle',{recursive:true})

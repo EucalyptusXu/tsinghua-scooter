@@ -13,7 +13,7 @@ export default {
        const decoder=new TextDecoder()
        for await(const chunk of request.body){
          body+=decoder.decode(chunk,{stream:true})
-         check(body.length<20000)
+         check(body.length<58000)
        }
        return Response.json(await api(JSON.parse(body),env.DB),{headers})
      }catch(e){

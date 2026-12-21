@@ -14,6 +14,7 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
  // Pre-tested seeds keep long route searches off the mobile startup path.
  const pool=routeSeeds[width+'x'+height]
  let state=layoutSeed??pool[drawRandom(pool.length)]
+ const seed=state
  function roll(n){
    state=(Math.imul(state,1664525)+1013904223)>>>0
    return Math.floor(n*state/4294967296)
@@ -260,7 +261,7 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
    for(const i of order)if(bays[i]&&cells[i]==null)cells[i]=rest.splice(roll(rest.length),1)[0]
  }
  deal()
- return {profile,dense,hard,obstacles,closed,variant,dx,dy,twin,ring,zone,cols,rows,bays,depth,wing,types,dining,cells,start,exit,link,pair,shuffle,reachable,blockers,hint}
+ return {seed,gate,profile,dense,hard,obstacles,closed,variant,dx,dy,twin,ring,zone,cols,rows,bays,depth,wing,types,dining,cells,start,exit,link,pair,shuffle,reachable,blockers,hint}
 }
 function multiplier(combo){
  return combo>=10?3:combo>=8?2.5:combo>=5?2:combo>=3?1.5:combo>=2?1.2:1

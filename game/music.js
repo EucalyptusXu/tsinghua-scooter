@@ -77,7 +77,7 @@ const soundtrack=(()=>{
  function settings(){
    if(mode==='play'){
      if(!live())return
-     if(!round){mode='pause';paused=performance.now()}
+     mode='pause';paused=performance.now()
    }
    const row=(k,name)=>`<div class="soundRow">
      <button type="button" data-channel="${k}" aria-label="${name}" role="switch"></button>
@@ -86,7 +86,6 @@ const soundtrack=(()=>{
    </div>`
    show(`<section class="mixer" aria-label="声音设置">
      <h2>声音设置</h2>
-     ${mode==='play'&&round?'<small>排位赛计时中</small>':''}
      ${row('music','背景音乐')}${row('fx','音效')}
      <label class="onlyClear"><input type="checkbox" id="onlyClear">只听消除和连击</label>
      <div class="listen"><button id="sample"></button><button class="gold" id="audioDone">完成</button></div>

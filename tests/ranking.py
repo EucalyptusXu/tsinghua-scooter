@@ -1,66 +1,94 @@
-"""Two isolated browser profiles against a temporary, empty database."""
+"""Run complete browser journeys against a fresh database, never the public site."""
 from playwright.sync_api import sync_playwright
-import os, subprocess, time, shutil
-server=subprocess.Popen(['node','server.cjs'],env=dict(os.environ,PORT='3187',BOARD_DB=':memory:'))
-try:
- with sync_playwright() as p:
-  b=p.chromium.launch(executable_path=shutil.which('chromium'))
-  errors=[]
-  players=[]
-  def check(t):
-   t.wait_for_selector('.honor')
-   t.wait_for_function("ranking && ranking.profile.name && document.querySelector('.entry')")
-  for i,(w,h) in enumerate([(1366,768),(390,844)]):
-   t=b.new_page(viewport=dict(width=w,height=h))
-   players.append(t)
-   t.set_default_timeout(12000)
-   t.on('pageerror',lambda e:errors.append(str(e)))
-   t.goto('http://localhost:3187/')
+import os, subprocess, shutil, time
+
+def test(scenario='boards',port=3187):
+ server=subprocess.Popen(['node','server.cjs'],env=dict(os.environ,PORT=str(port),BOARD_DB=':memory:'))
+ try:
+  with sync_playwright() as p:
+   b=p.chromium.launch(executable_path=shutil.which('chromium'))
+   errors=[]
+   def page(width,height):
+    t=b.new_page(viewport=dict(width=width,height=height),has_touch=True)
+    t.set_default_timeout(20000)
+    t.on('pageerror',lambda e:errors.append(e.stack))
+    t.goto('http://localhost:'+str(port)+'/')
+    t.evaluate("sound=false;saveWallet({...wallet(),stock:[5,5,5,5],stories:{1:true,2:true,3:true,4:true,6:true},discoveries:{parade:true}})")
+    return t
+   t=page(1280,720)
    ev=t.evaluate
-   ev('sound=false;saveWallet({...wallet(),stories:{1:true,2:true,3:true,4:true,6:true},discoveries:{parade:true}})')
+   viewer=page(390,844)
    t.click('.rmenu')
-   t.wait_for_selector('.locked')
-   assert ev("ranking.profile.unlocks===0")
-   t.click('.locked button')
-   t.click('.garage .gold')
-   solve="""()=>{for(let i=0;i<100&&!road;i++){const [a,b]=lot.pair();pick(a);pick(b)}return [score,pairs]}"""
-   print('ordinary',ev(solve))
-   t.click('#leave')
-   t.click('.boardLink')
-   t.click('.entry button')
-   t.fill('input[name=nickname]', ['骑车去上课','豆角同学'][i])
-   t.fill('input[name=school]','测试学院')
-   t.locator('.faces label').nth(i+1).click()
+   t.wait_for_selector('.entry')
+   assert ev("ranking.rows.length===0")
+   t.click('.rhead button:last-child')
+   t.fill('input[name=nickname]','骑车去上课')
+   t.locator('.faces label').nth(2).click()
    t.click('.identity .gold')
-   check(t)
-   t.click('.entry button')
-   t.wait_for_selector('.raceLabel')
-   assert not t.locator('.tools button').count()
-   if not i:layout=ev('lot.cells')
-   else:assert layout==ev('lot.cells')
-   print('weekly',ev(solve))
-   t.click('#leave')
-   t.wait_for_selector('.boardLink')
-   print(t.inner_text('#rankStatus'))
-   assert '本周最佳' in t.inner_text('#rankStatus')
-   t.click('.boardLink')
-   check(t)
-   assert ev('ranking.rows.length')==i+1
-  t=players[0]
-  for m in ['score','time','best','pairs']:
-   t.evaluate("m=>board(1,m)",m)
-   assert t.evaluate("ranking.rows.length===2&&ranking.rows[0].player!==ranking.rows[1].player")
-  t.screenshot(path='work/ranks.jpg')
-  t=players[1]
-  t.screenshot(path='work/ranks-phone.jpg')
-  t.click('.entry button')
-  t.wait_for_selector('.raceLabel')
-  t.click('[aria-label=暂停]')
-  assert t.evaluate('demoted&&!round')
-  t.click('dialog .gold')
-  assert t.locator('.tools button').count()==2
-  assert not errors,errors
-  print('PASS')
-finally:
- server.terminate()
- server.wait()
+   t.wait_for_selector('.entry')
+   attempts=[]
+   def capture(route):
+    body=route.request.post_data_json
+    if body['action']!='tourFinish':return route.continue_()
+    attempts.append(body)
+    if scenario=='lost' and len(attempts)==1:
+     assert route.fetch().ok
+     return route.abort('failed')
+    if scenario=='late':
+     reply=route.fetch()
+     time.sleep(.4)
+     return route.fulfill(response=reply)
+    return route.continue_()
+   t.route('**/api/rank',capture)
+   for hard in ([False,True] if scenario=='boards' else [False]):
+    ev('h=>board(h)',hard)
+    t.click('.entry .gold')
+    t.click('.garage .gold')
+    scores=[]
+    for i in range(4):
+     assert ev('level===%s && !!trace && used.every(x=>!x)'%(i+1))
+     stats=ev("""i=>{
+       market('bag');activate(i)
+       if(targeting)pick(lot.start)
+       if(used[i]!==1)throw Error('tool')
+       for(let j=0;j<200&&!road;j++){const [a,b]=lot.pair();pick(a);pick(b)}
+       if(!road)throw Error('blocked')
+       return [score,best,pairs]
+     }""",i)
+     scores.append(stats)
+     t.click('#leave')
+     if i<3:
+      t.wait_for_selector('button[onclick="advanceTour()"]')
+      assert len(attempts)==0
+      t.click('button[onclick="advanceTour()"]')
+    t.wait_for_function("document.querySelector('#rankStatus')?.textContent.includes('已同步')")
+    data=attempts[-1]
+    assert data['hard']==hard
+    if scenario=='lost':assert len(attempts)==2 and attempts[0]==attempts[1]
+    if scenario=='late':
+     assert ev("async()=>!!(await rankApi('tourStart',{hard:false})).token")
+     assert ev("async d=>(await rankApi('tourFinish',d)).ranks",data)==[1,1,1,1]
+    for metric in ['time','score','best','pairs']:
+     viewer.evaluate("([h,k])=>board(h,k)",[hard,metric])
+     assert viewer.locator('.rrow').count()==1
+     row=viewer.evaluate('ranking.rows[0]')
+     assert row['name']=='骑车去上课' and row['score']==sum(x[0] for x in scores)
+     assert row['best']==max(x[1] for x in scores) and row['pairs']==sum(x[2] for x in scores)
+     assert row['time']==(sum(s['time'] for s in data['stages'])+5)//10
+    print(scenario,hard,row['score'],row['pairs'],'OK')
+    assert ev("""async d=>{
+     const {token}=await rankApi('tourStart',{hard:d.hard})
+     for(const bad of [d.stages.slice(1),d.stages.slice().reverse(),d.stages.map((s,i)=>i?s:{...s,log:[]})]){
+       try{await rankApi('tourFinish',{hard:d.hard,token,stages:bad});return false}catch(e){if(!e.rejected)return false}
+     }
+     return true
+    }""",data)
+    attempts.clear()
+   ev("start(4)")
+   assert ev('!trace')
+   assert not errors,errors
+   print('PASS')
+ finally:
+  server.terminate()
+  server.wait()
+if __name__=='__main__':test()

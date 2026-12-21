@@ -24,7 +24,7 @@ http.createServer(async(req,res)=>{
      check(req.method==='POST'&&req.headers['content-type']==='application/json')
      let body=''
      req.setEncoding('utf8')
-     for await(const chunk of req){body+=chunk;check(body.length<20000)}
+     for await(const chunk of req){body+=chunk;check(body.length<58000)}
      return res.end(JSON.stringify(await api(JSON.parse(body),storage)))
    }
    const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname))

@@ -169,7 +169,7 @@ function hideFrog(){
 }
 function prepareSecrets(){
  parade=false;streak=[]
- if(!round&&!night){
+ if(!night){
    // Preserve all legal matches by permuting whole model classes.
    const pool=shuffled(frogs.filter(m=>m!==car[0]&&!lot.types.includes(m)))
    let need=3-lot.types.filter(isFrog).length
@@ -185,13 +185,13 @@ function prepareSecrets(){
 }
 function afterMatch(model,a,b){
  if(night){lightNear(a);lightNear(b);return}
- if(parade||demoted)return
+ if(parade)return
  streak=isFrog(model)?[...streak.slice(-2),model]:[]
  if(new Set(streak).size!==3&&!(combo===10&&Math.random()<.35))return
  parade=true
- const firstParade=!round&&!book().parade,wasReady=firstParade&&moonReady()
+ const firstParade=!book().parade,wasReady=firstParade&&moonReady()
  let removed=0
- if(!round){
+ {
    remember({parade:true})
    const candidates=shuffled(lot.cells.flatMap((m,i)=>isFrog(m)&&i!==moving?.from&&!cell(i).classList.contains('clue')?[i]:[]))
    while(candidates.length&&removed<3){

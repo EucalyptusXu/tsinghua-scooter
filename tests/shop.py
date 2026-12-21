@@ -52,8 +52,8 @@ with sync_playwright() as p:
       resetTraffic();arriving=true;beginTrip(badgeEnd+1)
       return trip?.inward
     }""")
-    ev('start(1)')
     for i in (0,2,3):
+        ev('start(1)')
         t.locator('.tools button').last.click()
         t.locator('article button').nth(i).click()
         if i==0:
@@ -65,7 +65,7 @@ with sync_playwright() as p:
             ev("market('bag');activate(3)")
             before=ev('score')
             t.locator('.tile').first.click()
-            assert ev('score')==before and t.locator('.tile').count()==47
+            assert ev('score')==before and t.locator('.tile').count()==49
     assert ev("wallet().stock.every(n=>!n)")
     print('all four tools OK')
     assert ev("""()=>{
@@ -78,16 +78,20 @@ with sync_playwright() as p:
            runEvent('上课高峰',2700);if(trip)return false
            runEvent('奶蛙车聚会',3000);if(trip)return false
          }
-         for(let j=0;j<3;j++){
+         if(n!==4){
            market('bag');activate(3)
-           if(j===2){if(targeting||wallet().stock[3]!==1)return false;exitMarket();break}
            pick(lot.cells.findIndex(m=>m!=null))
          }
-         const counts={}
-         for(const v of lot.cells)if(v!=null)counts[v]=(counts[v]||0)+1
-         if(Object.values(counts).some(n=>n%2))return false
+         const stock=wallet().stock.join()
+         market('bag')
+         for(let j=0;j<4;j++){
+           if(!blocked(j)||spend(j))return false
+           activate(j)
+         }
+         if(targeting||wallet().stock.join()!==stock)return false
+         exitMarket()
        }
        return true
     }""")
     assert not errors,errors
-    print('caps, parity and level 4 traffic OK')
+    print('shared tool cap and level 4 traffic OK')

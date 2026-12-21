@@ -11,7 +11,7 @@ with sync_playwright() as p:
     ev=t.evaluate
     ev('sound=false')
     t.tap('.rmenu')
-    t.wait_for_selector('.locked')
+    t.wait_for_selector('.entry')
     ev("""ranking.profile.unlocks=15;ranking.rows=raceAvatars.map((avatar,i)=>({
       avatar,ride:avatar,name:'奶蛙同学',school:'建筑学院',time:1234+i}));renderRank()""")
     for w,h in [(320,568),(390,844),(568,320),(1280,720)]:

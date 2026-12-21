@@ -8,10 +8,11 @@ const weekOf=ms=>Math.floor((ms+8*3600000-4*86400000)/604800000)
 const metrics={time:'time ASC,pairs ASC',score:'score DESC,time ASC',best:'best DESC,score DESC',pairs:'pairs ASC,time ASC'}
 const honors=['早八特种兵','清华消消王','手速天花板','清华最强大脑']
 const check=(ok,msg='请求无效')=>{if(!ok)throw Error(msg)}
+// Legacy single-stage runs keep slots 1..4. Full campaigns occupy 5 and 6.
 async function leaders(db,week,level,metric){
  const order=metrics[metric]
- return await query(db,`WITH ranked AS (SELECT *,row_number() OVER(PARTITION BY player ORDER BY ${order},id) AS rn FROM runs WHERE player<>${testId} AND week=? AND level=?)
- SELECT player, name,school,avatar,ride,title,time,score,best,pairs FROM ranked r JOIN players p ON p.id=r.player WHERE rn=1 ORDER BY ${order},r.id`).all(week,level)
+ return await query(db,`WITH ranked AS (SELECT *,row_number() OVER(PARTITION BY player ORDER BY ${order},id) AS rn FROM runs WHERE player<>${testId} AND (? IS NULL OR week=?) AND level=?)
+ SELECT player, name,school,avatar,ride,title,time,score,best,pairs FROM ranked r JOIN players p ON p.id=r.player WHERE rn=1 ORDER BY ${order},r.id`).all(week,week,level)
 }
 async function api(data,db){
  const {action,level,key}=data,now=Date.now(),week=weekOf(now)
@@ -19,6 +20,11 @@ async function api(data,db){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))),b=>b.toString(16).padStart(2,'0')).join('')
  let p=await query(db,'SELECT * FROM players WHERE secret=?').get(hash)
  const imported=Number.isInteger(data.unlocked)?data.unlocked&15:0
+ if(!p&&action==='tourBoard'){
+   // Browsing alone does not create a player or unlock a stage.
+   check(typeof data.hard==='boolean'&&Object.hasOwn(metrics,data.metric))
+   return {profile:{id:null},earned:['清华园骑士'],rows:await leaders(db,null,data.hard?6:5,data.metric),records:{}}
+ }
  if(!p){
    await query(db,'INSERT OR IGNORE INTO players(secret,unlocks) VALUES(?,?)').run(hash,imported)
    p=await query(db,'SELECT * FROM players WHERE secret=?').get(hash)
@@ -39,6 +45,41 @@ async function api(data,db){
    await query(db,'UPDATE players SET name=?,school=?,avatar=?,ride=?,title=? WHERE id=?').run(name.trim(),school.trim(),avatar,ride,title,id)
    return {saved:true}
  }
+ if(['tourBoard','tourStart','tourFinish'].includes(action)){
+   check(typeof data.hard==='boolean')
+   const slot=data.hard?6:5
+   const standings=metric=>leaders(db,null,slot,metric)
+   const records=()=>query(db,'SELECT min(time) time,max(score) score,max(best) best,min(pairs) pairs FROM runs WHERE player=? AND level=?').get(id,slot)
+   if(action==='tourBoard'){
+     check(Object.hasOwn(metrics,data.metric))
+     const rows=await standings(data.metric)
+     return {profile:p,earned,rows,records:await records()}
+   }
+   check(id!==testId,'测试身份不参加正式排名')
+   if(action==='tourStart'){
+     const token=crypto.randomUUID()
+     await query(db,'DELETE FROM tickets WHERE level>=5 AND started<?').run(now-86400000)
+     await query(db,'INSERT INTO tickets VALUES(?,?,?,?,?)').run(token,id,week,slot,now)
+     return {token}
+   }
+   const {token}=data
+   check(typeof token==='string'&&token.length===36)
+   const saved=()=>query(db,'SELECT time,score,best,pairs FROM runs WHERE receipt=? AND player=? AND level=?').get(token,id,slot)
+   let row=await saved()
+   if(!row){
+     const ticket=await query(db,'SELECT started FROM tickets WHERE token=? AND player=? AND level=?').get(token,id,slot)
+     check(ticket&&now-ticket.started<86400000,'本次挑战已过期')
+     const verify=typeof module==='undefined'?verifyTour:require('./tour.cjs')
+     const v=verify(data.stages,data.hard)
+     check(now-ticket.started+10000>=v.time,'用时校验失败')
+     await query(db,'INSERT OR IGNORE INTO runs(player,week,level,time,score,best,pairs,receipt) VALUES(?,?,?,?,?,?,?,?)').run(id,week,slot,Math.round(v.time/10),v.score,v.best,v.pairs,token)
+     row=await saved()
+     check(row,'同步失败')
+     await query(db,'DELETE FROM tickets WHERE token=? AND player=?').run(token,id)
+   }
+   const ranks=await Promise.all(Object.keys(metrics).map(async m=>(await standings(m)).findIndex(r=>r.player===id)+1))
+   return {ranks,row}
+ }
  check([1,2,3,4].includes(level))
  const unlocked=p.unlocks&(1<<(level-1))
  if(action==='board'){
@@ -57,7 +98,7 @@ async function api(data,db){
    const token=crypto.randomUUID()
    // A finish request can arrive after another tab has started the next race.
    // Expire only tickets older than the longest race plus its submission grace.
-   await query(db,'DELETE FROM tickets WHERE started<?').run(now-300000)
+   await query(db,'DELETE FROM tickets WHERE level<=4 AND started<?').run(now-300000)
    await query(db,'INSERT INTO tickets VALUES(?,?,?,?,?)').run(token,id,week,level,now)
    return {week,token}
  }
