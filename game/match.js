@@ -20,7 +20,7 @@ function start(stage=level,match=null,moon=false){
  openTourStage()
  const {rows,cols,start,exit}=lot
  const duration=night?150:(lot.hard?hardLevels:normalLevels)[level][1]
- main.innerHTML=`<section class="play match ${lot.dense?'dense':''} ${lot.hard?'hard':''} ${twin?'meal ring twin':ring?'meal ring':dining?'meal':''}">
+ main.innerHTML=`<section class="play match ${location.hostname.endsWith(".netlify.app")?"hosted":""} ${lot.dense?'dense':''} ${lot.hard?'hard':''} ${twin?'meal ring twin':ring?'meal ring':dining?'meal':''}">
  <header><div class="scoreboard"><b class="place">${stages[level]}</b><div class="points"><span id="points"></span> 分</div></div>
  <div id="time">${String(Math.floor(duration/60)).padStart(2,'0')}:${String(duration%60).padStart(2,'0')}</div><button aria-label="暂停" onclick="pause()">${icon('pause')}</button><button aria-label="声音设置" class="soundButton" onclick="soundtrack.settings()">${soundtrack.symbol()}</button></header>
  <div id="view"><div id="field" style="--cols:${cols};--rows:${rows}">

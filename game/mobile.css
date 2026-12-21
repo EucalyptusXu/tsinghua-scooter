@@ -124,3 +124,14 @@ body:has(#nl-badge-frame) {background-color:#ffedc8}
   background:linear-gradient(var(--sky) 32%,var(--cream) 70%);
  }
 }
+
+/* Reserve space before the host script loads, including in embedded browsers
+   that keep the badge fixed. Let the map measure the actual remaining height. */
+@media (max-width:760px),(max-height:540px),(pointer:coarse){
+ .play.match.hosted{
+  height:calc(100vh - 64px);
+  height:calc(100dvh - 64px - env(safe-area-inset-bottom,0px));
+ }
+ body:has(.match.hosted){background:var(--cream)}
+ #nl-badge-frame{max-width:100%}
+}

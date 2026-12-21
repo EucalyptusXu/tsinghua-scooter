@@ -5,7 +5,7 @@ function resizeBoard(value,anchor){
  const w=v.clientWidth,h=v.clientHeight
  const tall=lot.twin?w<h:rows>cols
  const old=zoom
- zoom=Math.min(lot.ring?6:2.6,Math.max(1,value))
+ zoom=Math.min(lot.ring?(h<300?10:6):2.6,Math.max(1,value))
  if(anchor){
    dragX=anchor.x-(anchor.x-dragX)*zoom/old
    dragY=anchor.y-(anchor.y-dragY)*zoom/old
