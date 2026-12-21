@@ -5,7 +5,7 @@ function resizeBoard(value,anchor){
  const w=v.clientWidth,h=v.clientHeight
  const tall=lot.twin?w<h:rows>cols
  const old=zoom
- zoom=Math.min(lot.dense?5:lot.twin?3.4:2.6,Math.max(1,value))
+ zoom=Math.min(lot.ring?6:2.6,Math.max(1,value))
  if(anchor){
    dragX=anchor.x-(anchor.x-dragX)*zoom/old
    dragY=anchor.y-(anchor.y-dragY)*zoom/old
@@ -15,7 +15,7 @@ function resizeBoard(value,anchor){
  let pitch=lot.ring?Math.min(width*(tall ? 0.96 : 0.82)/cols,height*.085):lot.dining?Math.min(width*(tall?0.096:0.060),height*0.108):Math.min(width*(tall ? 0.18 : 0.071),height*.134)
  if(lot.hard&&!lot.ring)pitch=Math.min(pitch,width*(tall ? .96 : .84)/cols)
  const sideGate=lot.ring&&lot.destination[1]>0&&lot.destination[1]<rows
- const compact=lot.dense&&h<=540&&w>=490
+ const compact=lot.ring&&h<=540&&w>=490
  const top=compact?76:lot.ring?Math.max(h*.125,w<=600?106:82):0
  const bottom=compact?68:lot.ring?Math.max(h*.16,w<=600?104:80):0
  if(sideGate)pitch=Math.min(pitch,(width-30*zoom)/ (cols+1))
@@ -26,7 +26,12 @@ function resizeBoard(value,anchor){
  if(lot.ring&&pitch>unit*1.65)pitch=unit*1.65
  if(lot.ring&&unit>pitch)unit=pitch+(unit-pitch)*.65
  const center=lot.ring ? 0.5+(top-bottom)/(2*h):lot.dining?(tall ? Math.min(.865,1-88/h)-rows*.5*unit/height : 0.50):tall ? 0.542 : 0.608
- const bx=(width-w)/2,by=(height-h)/2
+ // Keep the full map centered. While zoomed, allow even the outermost
+ // bays to move well inside the controls, without losing the whole board.
+ const mobile=lot.ring&&zoom>1&&Math.min(w,h)<=600
+ const marginX=mobile?Math.min(w*.32,116):0,marginY=mobile?Math.min(h*.44,176):0
+ const bx=mobile?Math.max(0,(cols*pitch-w)/2+marginX): (width-w)/2
+ const by=mobile?Math.max(0,(rows*unit-h)/2+marginY+Math.abs(center-.5)*height): (height-h)/2
  dragX=Math.max(-bx,Math.min(bx,dragX))
  dragY=Math.max(-by,Math.min(by,dragY))
  field.style.width=width+'px'
@@ -41,7 +46,14 @@ function resizeBoard(value,anchor){
  const world=$('#world')
  world.style.top=(height*center-unit*rows/2-104*scale+unit*(lot.depth-.75))+'px'
  if(lot.twin)world.style.left=(5.5-cols/2)*pitch+width/2+'px'
- if(lot.ring)drawMini()
+ if(lot.ring){
+   // Clip the board behind the HUD, but leave the campus backdrop continuous.
+   const y0=h/2+(center-.5)*height+dragY-rows*unit/2
+   const hud=w<=780||h<=540?78:105
+   lot.mask=mobile?[80,hud]:[0,0]
+   $('#board').style.clipPath=mobile?'inset('+(80-y0)+'px -100% '+(y0+rows*unit-h+hud)+'px -100%)':'none'
+   drawMini()
+ }
  world.style.transform='translateX(-50%) scale('+scale+')'
 }
 function bindMap(){
@@ -77,4 +89,4 @@ function bindMap(){
  v.onpointerup=v.onpointercancel=v.onlostpointercapture=e=>points.delete(e.pointerId)
  v.addEventListener('click',e=>{if(blockClick&&e.detail)e.stopPropagation()},true)
 }
-window.onresize=()=>{if($('#field'))resizeBoard(zoom)}
+window.onresize=()=>{if(document.getElementById('field'))resizeBoard(zoom)}

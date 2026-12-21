@@ -20,10 +20,10 @@ function start(stage=level,match=null,moon=false){
  score=combo=best=pairs=0;chainAt=-Infinity;selected=null;used=[0,0,0,0];badgeEnd=0;targeting=false;road=null
  prepareSecrets()
  const {rows,cols,start,exit}=lot
- const duration=night?150:(lot.hard?hardLevels:normalLevels)[level][1]
+ const duration=night?150:round?round.engine.limit/1000:(lot.hard?hardLevels:normalLevels)[level][1]
  main.innerHTML=`<section class="play match ${lot.dense?'dense':''} ${lot.hard?'hard':''} ${twin?'meal ring twin':ring?'meal ring':dining?'meal':''}">
  <header><div class="scoreboard"><b class="place">${stages[level]}</b><div class="points"><span id="points"></span> 分</div></div>
- <div id="time">${String(Math.floor(duration/60)).padStart(2,'0')}:${String(duration%60).padStart(2,'0')}</div><button aria-label="暂停" onclick="pause()">${icon('pause')}</button><button aria-label="音效" onclick="sound=!sound;this.innerHTML=icon(sound?'on':'off');ping()">${icon(sound?'on':'off')}</button></header>
+ <div id="time">${String(Math.floor(duration/60)).padStart(2,'0')}:${String(duration%60).padStart(2,'0')}</div><button aria-label="暂停" onclick="pause()">${icon('pause')}</button><button aria-label="音效" onclick="soundtrack.toggle(this)">${icon(sound?'on':'off')}</button></header>
  <div id="view"><div id="field" style="--cols:${cols};--rows:${rows}">
  <div id="world"></div>
  <div id="board">
@@ -37,7 +37,7 @@ function start(stage=level,match=null,moon=false){
  <button id="aim" hidden onclick="cancelTarget()">点一辆车挪走 · 取消 ×</button>
  <div id="permit" hidden><img src="goods/1.webp" alt="">禁止停车 <span></span></div>
  <div id="raceEvent"></div><footer><div class="tools"><button onclick="market()"><img src="goods/store.svg" alt="">商店</button><button onclick="market('bag')"><img src="goods/bag.svg" alt="">背包</button></div>
- ${ring?'<canvas id="mini" width="240" height="176" aria-label="关卡小地图，点门区放大，点中心复位" onclick="focusGate(event)"></canvas>':''}
+ ${ring?'<canvas id="mini" width="240" height="176" aria-label="关卡小地图，点门区定位，点中心复位" onclick="focusGate(event)"></canvas>':''}
  <button id="leave" class="gold" hidden onclick="leaveForClass()">开出去上课 →</button>
  <div class="magnify"><button aria-label="缩小" onclick="resizeBoard(zoom/1.25)">−</button><button onclick="resizeBoard(1)" id="percent">100%</button><button aria-label="放大" onclick="resizeBoard(zoom*1.25)">＋</button></div></footer></section>`
  normalTools=$('.tools').innerHTML
@@ -51,10 +51,10 @@ function start(stage=level,match=null,moon=false){
  }
  if(night)nightSetup()
  else if(!round)initCrowd()
- mode='play';campus();bindMap();paint();update()
+ mode='play';soundtrack.scene('play');campus();bindMap();paint();update()
  if(level===1&&!night&&!round&&book().missing)hideFrog()
  resetTraffic();resetMove()
- if(twin)focusCar()
+ if(twin||ring&&Math.min(innerWidth,innerHeight)<=600)focusCar()
  else if(lot.hard&&ring){
    const rect=$('#board').getBoundingClientRect()
    if(Math.min(rect.width/cols,rect.height/rows)<30)focusCar()
@@ -87,6 +87,7 @@ function update(){
  const before=road
  road=lot.reachable()
  if(crowd)crowdRoad(before)
+ if(!before&&road)soundtrack.flourish([0,7,12])
  if(lot.twin&&!round)roadChanged(before)
  if(lot.ring){if(road&&!lot.twin)resetMove();drawMini()}
  $('#leave').hidden=!road
@@ -138,7 +139,7 @@ function pick(i){
    const {gain,path}=round.engine.take(t,a,i)
    round.log.push([t,a,i])
    ;({score,combo,best,pairs}=round.engine.stats)
-   chainAt=now;effect(path,gain);paint();update();afterMatch(model,a,i);ping(680)
+   chainAt=now;effect(path,gain);paint();update();afterMatch(model,a,i)
    message(road?'路通啦！出发或继续冲分':'+'+gain+' 分')
    return
  }
@@ -146,7 +147,7 @@ function pick(i){
  chainAt=now;best=Math.max(combo,best);pairs++
  const turns=path.length-2,bonus=multiplier(combo),gain=Math.round([100,120,150][turns]*bonus)
  score+=gain
- ping(600+Math.min(combo,12)*60,.24)
+
  effect(path,gain)
  for(const k of [a,i]){
    lot.cells[k]=null
@@ -163,18 +164,21 @@ function pick(i){
  else message((lot.ring&&lot.zone(a)!==lot.zone(i)?'跨区 · ':'')+['直连','一拐','两拐'][turns]+' +'+gain+' 分')
 }
 function effect(path,gain){
+ celebrate(combo)
  const svg=$('.wires')
  const line=document.createElementNS(svg.namespaceURI,'polyline')
  line.setAttribute('points',path.map(xy).join(' '));line.classList.add('spark')
+ if(combo>=5)line.style.stroke=combo>=20?'#ff9bef':combo>=15?'#c49aff':combo>=10?'#ff9246':'#ffde47'
  svg.append(line)
  for(const i of [path[0],path.at(-1)]){
    const [x,y]=xy(i)
-   for(let j=0;j<6;j++){
+   const sparks=combo>=15?10:combo>=5?8:6
+   for(let j=0;j<sparks;j++){
      const star=document.createElement('i')
      star.className='glint'
-     star.style.cssText='left:'+x/lot.cols+'%;top:'+y/lot.rows+'%;--angle:'+j*60+'deg'
+     star.style.cssText='left:'+x/lot.cols+'%;top:'+y/lot.rows+'%;--angle:'+j*360/sparks+'deg'
      $('#board').append(star)
-     star.onanimationend=()=>star.remove()
+     setTimeout(()=>star.remove(),550)
    }
  }
  const pop=document.createElement('strong'),[px,py]=xy(path.at(-1))
@@ -220,7 +224,7 @@ function finish(win,now=performance.now()){
    $('#riders').replaceChildren();$('#campusRadio').remove();$('#rushMeter').remove()
    crowd=null
  }
- mode='result'
+ mode='result';soundtrack.scene('home')
  cancelTarget()
  const firstDawn=night&&win&&!book().dawn,wasReady=moonReady()
  if(night&&win){

@@ -287,3 +287,25 @@ dialog .line{margin-top:12px}
  .dense:has(#rushMeter) aside{top:auto;bottom:1.5%}
  .dense #mine[data-door] b{font-size:10px}
 }
+.comboArt{position:absolute;left:50%;bottom:3%;display:flex;align-items:center;gap:.35em;transform:translateX(-50%) rotate(-4deg);pointer-events:none;z-index:8;color:#fff;white-space:nowrap;background:#7b46ba;border:2px solid var(--ink);border-radius:24px;box-shadow:0 3px var(--ink);padding:2px .8em 2px 3px;font-size:clamp(14px,2.3vh,22px);animation:comicHit 1.15s both}
+.comboArt img{width:3em;height:2.5em;object-fit:contain}
+.comboArt strong{font-size:1.2em;color:#ffe777;text-shadow:1px 2px #482545}
+.comboArt.tier8{background:#176a74}
+.comboArt.tier10{background:#b84819}
+.comboArt.tier15{background:linear-gradient(110deg,#632893,#bd3267)}
+.comboArt.tier20{background:linear-gradient(100deg,#ac3250,#963699,#284cb3,#00856f);box-shadow:0 0 13px #ffe291}
+.match:has(.comboArt) aside{visibility:hidden}
+@keyframes comicHit{0%{opacity:0;scale:.78}20%{opacity:1;scale:1.05}70%{scale:1;opacity:1}100%{opacity:0;translate:0 -12px}}
+@media(max-width:600px),(max-height:540px){
+ .comboArt{font-size:12px;bottom:auto;top:calc(1% + 76px)}
+ .comboArt img{height:2.1em}
+ .match:has(#campusRadio:not(:empty)) .comboArt{top:calc(1% + 105px)}
+}
+@media(prefers-reduced-motion:reduce){
+ .comboArt,.match .glint,.match .float{animation:none}
+ .match .glint{display:none}
+}
+@media(max-height:430px){
+ .match:has(#campusRadio:not(:empty)):has(.comboArt) #campusRadio:not(.alarm,.arrival){visibility:hidden}
+ .match:has(#campusRadio:not(:empty,.alarm,.arrival)) .comboArt{top:calc(1% + 74px)}
+}

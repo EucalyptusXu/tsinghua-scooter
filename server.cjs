@@ -14,7 +14,7 @@ const storage={prepare(sql){
 }}
 const {api,check}=require('./hosting/ranking.cjs')(weeklyRace)
 const root=path.resolve(__dirname,'game')
-const mime={'.js':'text/javascript','.html':'text/html','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.ttf':'font/ttf','.png':'image/png'}
+const mime={'.mp3':'audio/mpeg','.js':'text/javascript','.html':'text/html','.css':'text/css','.webp':'image/webp','.svg':'image/svg+xml','.ttf':'font/ttf','.png':'image/png'}
 http.createServer(async(req,res)=>{
  res.setHeader('Cache-Control','no-store')
  try{

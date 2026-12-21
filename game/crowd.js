@@ -157,9 +157,10 @@ function comboTraffic(t){
  if(combo===5){
    c.freeze=t+5000;broadcast('5 连击 · 拥堵暂停 5 秒',t)
  }else if(combo===10){
-   c.immune=t+10000;divertWave(t);broadcast('10 连击 · 人潮免疫 10 秒',t)
+   const seconds=lot.dense?8:10
+   c.immune=t+seconds*1000;divertWave(t);broadcast('10 连击 · 人潮免疫 '+seconds+' 秒',t)
  }else if(combo===8||combo===15){
-   const count=combo===8?1:3
+   const count=combo===8?1:lot.dense?2:3
    let left=0
    for(let j=0;j<count;j++){
      const ids=shuffled(lot.cells.flatMap((m,i)=>m!=null&&i!==moving?.from&&i!==selected&&!cell(i).classList.contains('clue')?[i]:[]))

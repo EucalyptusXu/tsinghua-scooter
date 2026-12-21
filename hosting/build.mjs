@@ -1,6 +1,6 @@
 import {readFileSync,writeFileSync,readdirSync,mkdirSync,cpSync} from 'node:fs'
 const files={}
-const mime={js:'text/javascript',html:'text/html;charset=utf-8',css:'text/css',webp:'image/webp',svg:'image/svg+xml',ttf:'font/ttf',png:'image/png',txt:'text/plain'}
+const mime={mp3:'audio/mpeg',js:'text/javascript',html:'text/html;charset=utf-8',css:'text/css',webp:'image/webp',svg:'image/svg+xml',ttf:'font/ttf',png:'image/png',txt:'text/plain'}
 for(const f of readdirSync('game',{recursive:true})){
  const type=mime[f.split('.').pop()]
  if(type)files['/'+f]=[type,readFileSync('game/'+f,'base64')]

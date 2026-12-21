@@ -31,9 +31,10 @@ function drawMini(){
  if(moving)mark(moving.to,'#ff5656')
  if(zoom>1){
    const r=$('#board').getBoundingClientRect(),v=$('#view').getBoundingClientRect()
-   const x=Math.max(0,v.left-r.left),y=Math.max(0,v.top-r.top)
+   const [top,bottom]=lot.mask||[0,0]
+   const x=Math.max(0,v.left-r.left),y=Math.max(0,v.top+top-r.top)
    c.strokeStyle='#ffdc66';c.lineWidth=5
-   c.strokeRect(x*224/r.width,y*160/r.height,(Math.min(v.right,r.right)-r.left-x)*224/r.width,(Math.min(v.bottom,r.bottom)-r.top-y)*160/r.height)
+   c.strokeRect(x*224/r.width,y*160/r.height,(Math.min(v.right,r.right)-r.left-x)*224/r.width,(Math.min(v.bottom-bottom,r.bottom)-r.top-y)*160/r.height)
  }
  c.restore()
 }
@@ -42,11 +43,10 @@ function focusGate(e){
  const r=e.currentTarget.getBoundingClientRect()
  const u=(e.clientX-r.left)/r.width-.5,v=(e.clientY-r.top)/r.height-.5
  if(Math.max(Math.abs(u),Math.abs(v))<.1){resizeBoard(1);return}
- resizeBoard(2.3)
- const rect=$('#board').getBoundingClientRect()
- dragX=-u*rect.width
- dragY=-v*rect.height+($('#view').clientHeight/2-(rect.top+rect.height/2-dragY))
- resizeBoard(zoom)
+ // The canvas includes an eight-pixel border around the logical map.
+ const x=((e.clientX-r.left)/r.width*240-8)/224
+ const y=((e.clientY-r.top)/r.height*176-8)/160
+ centerMap(x*lot.cols,y*lot.rows,zoom)
 }
 let moving,nextMove
 function resetMove(){
