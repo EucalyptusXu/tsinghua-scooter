@@ -1,6 +1,6 @@
 # 我的车呢？ · 清华园连连看
 
-[直接开始游戏](https://tsinghua-scooter.xumingxing1999.chatgpt.site/)
+[直接开始游戏](https://darling-alpaca-f91466.netlify.app/) · [新站恢复存档](https://darling-alpaca-f91466.netlify.app/transfer.html)
 
 点击两辆同款车，用最多转两次弯的连线消除。清出从自己的车到出口的路线后，点「开出去上课」。四关均有普通、困难模式。连击可暂时抵御人潮。
 
@@ -14,7 +14,7 @@ v3.4.2 已采用无鼓版《早安，清华园》和气泡消除、连击音效�
 
 [Netlify 部署、数据导入及切换手册](docs/netlify.md) · [旧站存档搬家](https://tsinghua-scooter.xumingxing1999.chatgpt.site/transfer.html)
 
-从 GitHub 导入 main，项目根目录使用 netlify.toml。连接 Netlify Database 或配置 PostgreSQL 的 DATABASE_URL 后重新部署。游戏前端和 /api/rank 使用同一域名。原站数据仅在站长执行迁移后才会进入新库，浏览器存档需由玩家加密搬家。
+v3.5.2 已上线。GitHub main 自动部署，旧服务器历史数据已迁移。两个站点后续数据独立，浏览器存档需由玩家加密搬家。
 
 ## 本地启动
 

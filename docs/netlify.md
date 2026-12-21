@@ -1,12 +1,16 @@
 # v3.5 · 从 GitHub 发布到 Netlify
 
+## 当前正式站
+
+[游戏](https://darling-alpaca-f91466.netlify.app/) · [导入本机存档](https://darling-alpaca-f91466.netlify.app/transfer.html)。生产库已完成一次迁移，无需再导入。后续两个站点不互相同步。以下步骤供独立部署参考。
+
 ## 首次部署
 
 1. 登录 [Netlify](https://app.netlify.com/)，选择 **Add new project → Import an existing project → GitHub**。授权仓库 `EucalyptusXu/tsinghua-scooter`，选择 `main`。
 2. 保留仓库根目录作为 Base directory。Build command 留空，发布目录为 `game`，Functions 目录为 `netlify/functions`。根目录的 `netlify.toml` 已包含设置。不要只拖拽上传 game，也不要运行旧站的 Worker 构建命令。点击 Deploy。确认部署包含函数 rank。
 3. 创建数据库，以下两种方式任选一种。数据库就绪前游戏可以打开，榜单会暂时不可用。先完成配置和迁移，再公开分享链接。
-   - **Netlify Database**。进入项目 **Data & Storage → Database → Create a database manually**。仅支持按积分计费的套餐，计算和带宽会消耗额度。部署时读取平台注入的 `NETLIFY_DB_URL`。[官方入门](https://docs.netlify.com/build/data-and-storage/netlify-database/getting-started/)
-   - **外部 PostgreSQL**。例如使用 Neon 为游戏创建专用数据库，在项目 **Project configuration → Environment variables** 设置 `DATABASE_URL`，值用供应商提供的带 TLS 的连接池 URL，作用域须包含 Functions，生产连接只用于 Production。预览使用独立测试库。此变量优先于平台默认值。不要把连接串放进代码、前端、截图或聊天。
+   - **Netlify Database**。仓库已包含 @netlify/database 和 netlify/database/migrations，部署自动建库。如未自动创建，进入项目 **Data & Storage → Database → Create a database manually**。仅支持按积分计费的套餐，计算和带宽会消耗额度。部署时读取平台注入的 `NETLIFY_DB_URL`。[官方入门](https://docs.netlify.com/build/data-and-storage/netlify-database/getting-started/)
+   - **外部 PostgreSQL**。例如使用 Neon 为游戏创建专用数据库，在项目 **Project configuration → Environment variables** 设置 `DATABASE_URL`，值用供应商提供的带 TLS 的连接池 URL，作用域须包含 Functions，生产连接只用于 Production。预览使用独立测试库。本版优先使用 NETLIFY_DB_URL。只用外部数据库时须先移除平台自动建库配置并调整连接选择。不要把连接串放进代码、前端、截图或聊天。
 4. 数据库角色需能在专用库创建 schema、表、索引和序列，并有读写权限。到 **Deploys → Trigger deploy** 重新部署。首次请求会自动初始化 `scooter` 下的 players、runs、tickets。后续推送 main 会触发 Git 自动部署。数据库结构不会由旧站自动复制。
 5. 打开新网址，在清华园风云榜切换两种难度和四个指标。浏览器网络面板应显示 `POST /api/rank` 返回 200 和 JSON。没有历史成绩时空榜正常。404 时检查函数和根目录，503 检查环境变量范围、函数日志和数据库权限。请勿公开带玩家密钥的请求体。
 
