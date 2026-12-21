@@ -270,6 +270,6 @@ function midnight(t){
    if(dark.length){lightNear(dark[rand(dark.length)]);lightBoard()}
  }
 }
-function nightButtons(win){
- return `${win?'<p>辛苦啦，早点回去休息吧。<br>已收藏 · 晚安奶蛙车</p>':''}<button class="gold" onclick="startNight()">再走一次夜路</button>`
+function nightButtons(){
+ return `<button class="gold" onclick="startNight()">再走一次夜路</button>`
 }

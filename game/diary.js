@@ -25,6 +25,7 @@ const chapters={
  [15,'清华园','日记写到最后一行，窗外已经亮了。','明天的闹钟，替她关掉吧。']]
 }
 function enterChapter(n){
+ if(n!==5)n=playable(n)
  const play=()=>start(n===5?1:n,null,n===5)
  if(wallet().stories?.[n])play()
  else readStory(n,play)

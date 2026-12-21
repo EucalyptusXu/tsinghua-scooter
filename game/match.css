@@ -312,9 +312,23 @@ dialog:has(.pausedGame){width:min(310px,88vw)}
 .pausedGame h2{margin:0 0 20px;letter-spacing:.08em}
 .pausedGame button{display:grid;place-items:center;width:58px;height:52px;padding:0}
 .pausedGame button:focus-visible{outline:3px solid #7742b9;outline-offset:5px}
-.howTo p,.howTo details{text-align:left;font-size:15px;line-height:1.6}
-.howTo details{border-top:1px solid #38274e29;padding:8px 0}
-.howTo summary{color:#6840a1;cursor:pointer}
+.howTo p{text-align:left;font-size:15px;line-height:1.6;margin:12px 0}
+.howTo b{color:#6840a1}
 .howTo button{margin-top:14px}
 #mine b{border-radius:14px}
 #mine #rescue:not(.ready){color:#fffbed}
+.firstStop{color:#7146ae;font-size:14px;padding-inline:6px}
+.finishBike{width:min(125px,20dvh);margin:auto}
+.finishBike svg{display:block;width:100%;height:auto}
+.finishCard h2{font-size:clamp(17px,4.8vw,22px);margin:6px 0 10px}
+.finishCard>strong{font-size:28px;color:#7042b4}
+.finishCard>p{margin:5px 0 20px;font-size:15px}
+.finishCard>.gold{min-width:60%}
+.finishCard .line{margin:15px 0 5px;gap:10px}
+.finishCard .finishHome{border:none;background:none;box-shadow:none;min-height:42px;color:#6e5584;font-size:14px}
+@media(max-height:470px){
+ dialog:has(.finishCard){padding:10px 15px}
+ .finishBike{display:none}
+ .finishCard h2,.finishCard>p{margin:4px 0 9px}
+ .finishCard button{padding:6px 12px}
+}

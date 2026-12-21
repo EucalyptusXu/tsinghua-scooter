@@ -11,7 +11,7 @@ function home(){
  mode='home';soundtrack.scene('home');closeBox()
  main.innerHTML=`<nav><button class="shopHome" onclick="market()"><img src="goods/store.svg" alt="">清华园小卖部</button><button aria-label="声音设置" class="round soundButton" onclick="soundtrack.settings()">${soundtrack.symbol()}</button></nav>
  <section class="home"><h1>我的车呢<span>？</span></h1><div class="ribbon">清华园连连看</div>
- <div class="homeActions"><button class="gold" onclick="ping();garage()">${icon('play')} 开始游戏</button>
+ <div class="homeActions"><button class="gold" onclick="ping();garage(pageStage())">${icon('play')} 开始游戏</button>
  <button class="rmenu" onclick="board()">清华园风云榜</button>
  <button onclick="help()">${icon('help')} 玩法说明</button></div></section>
  <div class="coverSlot"><div class="coverArt"></div>
@@ -24,23 +24,37 @@ function viewCover(){
  show(`<div class="fullArt"><img src="${art}.webp" alt="清华园校园封面"><button onclick="closeBox()">返回首页</button></div>`)
 }
 function help(){
- show(`<section class="howTo"><h2>怎么开出去？</h2>
- <p>点两辆同款车，连上就能消掉。连线只能横着走或竖着走，最多拐两次，不能穿过车和楼。</p>
- <p>给自己的车清出一条路，点<b>右下角的出发按钮</b>就过关。不用清空停车场，开车也不限转弯次数。</p>
- <details><summary>路通了，能继续消吗？</summary><p>可以！宿舍的路通了就不会再堵。其他三关有 10 秒保护，之后可能再堵。倒计时结束时，路还通就会自动出发。</p></details>
- <details><summary>怎么拿高分？</summary><p>直连得 100 分，拐一次 120 分，拐两次 150 分。3 秒内再消一对，就有连击加成。拥堵快满时，赶紧消一对，别让人潮涌进来。</p></details>
- <details><summary>道具和小地图怎么用？</summary><p>用积分去小卖部换道具，在背包里使用。每关只能用一次。点小地图切换区域，点中心看全景。</p></details>
- <details><summary>怎么上榜？</summary><p>选同一难度，从宿舍一口气连过四关，成绩会自动公开。单独选后面的关卡只算练习。</p></details>
+ show(`<section class="howTo"><h2>玩法说明</h2>
+ <p>一共 4 关，限时帮你的车找到出口！</p>
+ <p>点两辆同款车，连上就能消除。连线最多拐两次，不能穿过车和楼。</p>
+ <p>路通就能走，不用清空停车场。</p>
+ <p>通关赚积分，去<b>清华园小卖部</b>换道具。</p>
+ <p>同一难度连过四关，成绩自动登上<b>风云榜</b>。</p>
  <button class="gold" onclick="closeBox()">知道了</button></section>`)
 }
 const stages=['','紫荆宿舍','紫荆食堂','六教','李兆基大楼']
-let level=Number(new URLSearchParams(location.search).get('level'))
-if(![1,2,3,4].includes(level))level=1
+// Only a consecutive run of saved wins unlocks later stages. Reading a
+// comic or finishing a later level in an earlier release cannot skip a gap.
+function nextStage(){
+ const cleared=wallet()[difficult?'hard':'ordinary']
+ return [1,2,3,4].find(n=>!cleared?.[n])??5
+}
+function playable(n,next=nextStage()){
+ return Number.isInteger(n)&&n>=1&&n<=Math.min(next,4)?n:next<=4?next:1
+}
+function pageStage(){
+ return playable(Number(new URLSearchParams(location.search).get('level')))
+}
+let level=pageStage()
 function garage(stage=level){
- level=stage
+ const next=nextStage()
+ level=playable(stage,next)
+ const picker=next===1?'<span class="firstStop">紫荆宿舍</span>':
+   `<select aria-label="选择关卡" onchange="garage(+this.value)">${stages.slice(1,next+1).map((name,i)=>
+     `<option value="${i+1}" ${level===i+1?'selected':''}>${i+1===next?'继续':i+1} · ${name}</option>`).join('')}</select>`
  mode='garage';closeBox()
  main.innerHTML=`<section class="wrap"><div class="card garage"><h2>请选择你的战车</h2>${difficultyControls()}
  ${showroom()}
- <div class="line"><button onclick="home()">返回首页</button><select aria-label="选择关卡" onchange="garage(+this.value)">${stages.slice(1).map((name,i)=>`<option value="${i+1}" ${level===i+1?"selected":""}>${i+1} · ${name}</option>`).join("")}</select><button class="gold" onclick="enterChapter(level)">开始上学</button></div></div></section>`
+ <div class="line"><button onclick="home()">返回首页</button>${picker}<button class="gold" onclick="enterChapter(level)">开始上学</button></div></div></section>`
 }
 home()

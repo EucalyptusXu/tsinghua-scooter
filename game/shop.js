@@ -33,9 +33,6 @@ function settle(win){
    w.best[level]=Math.max(w.best[level]||0,score)
    saveWallet(w)
  }
- return '<div class="receipt"><strong>积分 +'+fmt(base+first)+'　余额 '+fmt(w.balance)+'</strong><br>'+
- (win?'今日第 '+n+' 次通关 · 收益 '+percent+'%'+(first?' · 含首通 +'+first:''):'未通关，本局不入账')+
- (fallback?'<br>浏览器禁止存储，仅本页有效':'')+'</div>'
 }
 function badgeActive(clock=performance.now()-startAt){return clock<badgeEnd}
 function blocked(i){

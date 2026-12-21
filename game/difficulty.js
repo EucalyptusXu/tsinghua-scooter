@@ -1,8 +1,10 @@
 let difficult=new URLSearchParams(typeof location==='undefined'?'':location.search).get('difficulty')==='hard'
 const normalLevels=[null,[50,90],[96,120],[160,180],[224,190]]
 const hardLevels=[null,[72,70],[124,95],[224,140],[188,165]]
-function chooseDifficulty(on){
+function chooseDifficulty(on,stage){
+ const changed=on!==difficult
  difficult=on
+ level=playable(stage??(changed?0:level))
  const url=new URL(location.href)
  if(on)url.searchParams.set('difficulty','hard')
  else url.searchParams.delete('difficulty')

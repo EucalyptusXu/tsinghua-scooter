@@ -18,6 +18,7 @@ with sync_playwright() as p:
     """)
     ev=t.evaluate
     t.goto(os.getenv('GAME_URL','http://localhost:3000/'))
+    ev('saveWallet({...wallet(),ordinary:{1:{},2:{},3:{}}})')
     t.tap('.home .gold')
     t.wait_for_function("tracks[0]===89 && ctx.state==='running'")
     t.select_option('select','4')

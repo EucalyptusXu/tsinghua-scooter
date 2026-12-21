@@ -33,7 +33,8 @@ async function board(hard=difficult,k=metric){
  rankHard=hard;metric=k
  rankFrame('<p role="status">正在读取成绩…</p>')
  try{
-   const pending=await flushTours()
+   await lastSubmission
+   const pending=(await flushTours())||uploadWarning
    const data=await rankApi('tourBoard',{hard,metric:k})
    if(seq!==rankRequest||mode!=='rank')return
    ranking={...data,pending}
@@ -67,7 +68,7 @@ function renderRank(){
  <p>选同一难度，从宿舍连过四关，成绩就会自动公开。中途失败、重玩、回首页或刷新会中断挑战。每关可用一件道具。总用时只算游玩时间，积分和消除对数相加，连击取四关最高。每人每项保留历次最佳。时间相同看消除数，积分相同看用时，连击相同看积分，消除数相同看用时。仍相同则先提交者优先。</p>
  <p>本机身份 · ${p.id?'骑士 '+p.id:'首次挑战时生成编号'}。昵称可改，换设备或清除网站数据后无法自动找回。</p></details>
  <div class="entry"><small>从宿舍连过四关，成绩自动公开</small>
- <button class="gold" onclick="level=1;chooseDifficulty(rankHard)">挑战${rankHard?'困难':'普通'}四关</button></div>
+ <button class="gold" onclick="chooseDifficulty(rankHard,1)">挑战${rankHard?'困难':'普通'}四关</button></div>
  <div id="rankWarn" role="status">${rankEscape(ranking.pending)}</div>`)
 }
 function editIdentity(){
@@ -175,13 +176,13 @@ async function flushTours(){
  }
  return message
 }
+// Keep network details on the leaderboard, away from the result card.
+let lastSubmission=null,uploadWarning=''
 function finishTour(win,time){
- const info={text:''}
- if(night)return info
+ if(night)return
  if(!win||!trace||!tour){
    trace=tour=null
-   info.text=win?'这次是练习，从宿舍连过四关才能上榜。':''
-   return info
+   return
  }
  tourDelta()
  const s=trace.stage
@@ -190,27 +191,18 @@ function finishTour(win,time){
  for(const row of s.log)row[1]=Math.min(row[1],time)
  tour.stages.push(s)
  trace=null
- const run=tour,game=session
- if(level<4){
-   info.text='已过 '+level+' / 4 关'
-   return info
- }
+ if(level<4)return
+ const run=tour
  tour=null
- function status(text){
-   info.text=text
-   if(game===session&&mode==='result'&&$('#rankStatus'))$('#rankStatus').textContent=text
- }
- status('四关全过啦！正在同步…')
- run.ticket.then(async ticket=>{
-   if(!ticket)return status('开局时没连上排行榜，成绩未同步')
+ uploadWarning=''
+ lastSubmission=run.ticket.then(async ticket=>{
+   if(!ticket){uploadWarning='开局时没连上排行榜，成绩未同步';return}
    const data={token:ticket.token,hard:run.hard,stages:run.stages}
-   try{localStorage.setItem(pendingKey+ticket.token,JSON.stringify(data))}catch{}
-   try{
-     const {ranks,row}=await submitTour(data)
-     status('已同步 · '+(run.hard?'困难':'普通')+'四关 '+Object.keys(categories).map(k=>displayMetric(k,row[k])).join(' / ')+' · 个人最佳 '+ranks.map((n,i)=>['用时','积分','连击','消除'][i]+' #'+n).join('　'))
-   }catch(e){status(e.message)}
+   let saved=false
+   try{localStorage.setItem(pendingKey+ticket.token,JSON.stringify(data));saved=true}catch{}
+   try{await submitTour(data)}
+   catch(e){if(!saved||e.rejected)uploadWarning=e.message}
  })
- return info
 }
 function personalBest(elapsed){
  const w=wallet()
@@ -218,15 +210,12 @@ function personalBest(elapsed){
  w[group]??={}
  const last=w[group][level]||{}
  const current={time:Math.round(elapsed/10),score,best,pairs}
- const improved=[]
  for(const [key,value] of Object.entries(current)){
    const minimize=key==='time'||key==='pairs'
    if(last[key]==null||(minimize?value<last[key]:value>last[key])){
      last[key]=value
-     improved.push(categories[key])
    }
  }
  w[group][level]=last
  saveWallet(w)
- return improved.length?'个人新纪录 · '+improved.join('、'):''
 }

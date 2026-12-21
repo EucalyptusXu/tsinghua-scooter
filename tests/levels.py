@@ -1,5 +1,6 @@
 """Run with python tests/levels.py against game/ served at localhost:3000."""
 from playwright.sync_api import sync_playwright
+import os
 from shutil import which
 
 with sync_playwright() as p:
@@ -9,8 +10,9 @@ with sync_playwright() as p:
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
-    page.goto("http://localhost:3000/?level=4")
+    page.goto(os.getenv('GAME_URL','http://localhost:3000/')+'?level=4')
     ev = page.evaluate
+    ev("saveWallet({...wallet(),ordinary:{1:{},2:{},3:{}}})")
     for stage, count in enumerate([50, 96, 160, 224], 1):
         page.locator("main .gold").tap()
         page.select_option("select", str(stage))
@@ -43,7 +45,7 @@ with sync_playwright() as p:
         page.locator("dialog .gold").tap()
         assert ev("pairs===0&&score===0&&!road&&used.every(n=>n===0)&&wallet().balance===0")
         page.locator('[aria-label="暂停"]').tap()
-        page.get_by_text("回首页",exact=True).tap()
+        page.get_by_role("button", name="返回首页",exact=True).tap()
         print("OK",stage)
     assert not errors, errors
     browser.close()

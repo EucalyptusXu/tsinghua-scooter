@@ -61,7 +61,10 @@ def test(scenario='boards',port=3187):
       t.wait_for_selector('button[onclick="advanceTour()"]')
       assert len(attempts)==0
       t.click('button[onclick="advanceTour()"]')
-    t.wait_for_function("document.querySelector('#rankStatus')?.textContent.includes('已同步')")
+    t.wait_for_selector('.finishCard .boardLink')
+    assert not t.locator('.receipt,.resultInfo,#rankStatus').count()
+    ev('lastSubmission')
+    assert ev("!uploadWarning && !Object.keys(localStorage).some(k=>k.startsWith(pendingKey))")
     data=attempts[-1]
     assert data['hard']==hard
     if scenario=='lost':assert len(attempts)==2 and attempts[0]==attempts[1]

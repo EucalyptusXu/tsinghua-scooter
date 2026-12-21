@@ -218,7 +218,7 @@ function finish(win,now=performance.now()){
  const elapsed=Math.min(until-startAt,Math.floor(now-startAt))
 
  const fullRun=win&&level===4&&tour?.stages.length===3&&!!trace
- const status=finishTour(win,Math.max(1,Math.round(elapsed)))
+ finishTour(win,Math.max(1,Math.round(elapsed)))
  $('#leave').hidden=true
  unselect()
  document.querySelectorAll('.clue').forEach(el=>el.classList.remove('clue'))
@@ -235,20 +235,31 @@ function finish(win,now=performance.now()){
    $('.match').classList.add('dawn')
    $('#mine').insertAdjacentHTML('beforeend',milk('sleep'))
  }
- const receipt=night?'':settle(win)
- const personal=win&&!night?personalBest(elapsed):''
+ if(win&&!night){
+   settle(true)
+   personalBest(elapsed)
+   // A fresh visit should offer the next unfinished stage, not replay this win.
+   const url=new URL(location.href)
+   url.searchParams.delete('level')
+   history.replaceState(history.state,'',url)
+ }
+ const headline=!win?'时间到了，再试一次吧！':night?'天亮了，清华园早安！':[
+   '', '宿舍通关，去紫荆食堂吧！','食堂通关，去六教吧！','六教通关，去李兆基大楼吧！',
+   fullRun?'四关全过啦，回寝吧！':'李兆基大楼通关，回寝吧！'
+ ][level]
  const token=session
  const result=()=>{
    if(session!==token)return
-   show(`<h2>${lot.hard?'困难 · ':''}${win?'小电驴得救啦！':'时间到了'}</h2><div style="width:138px;margin:auto">${bike(car)}</div>
-   <p>${night?(win?'天亮了，清华园早安！':'再试试点亮回家的路吧。'):win?(lot.twin?(fullRun?'四关全过啦！回寝睡觉！':'终于能回寝啦！'):lot.ring?'下一站，李兆基大楼！':lot.dining?'午觉保住了！':'还好，赶得上早八！'):'出口未通，再试一次吧！'}</p>
-   <h2>${score} 分</h2><p>消除 ${pairs} 对 · 最高 ${best} 连击</p>${receipt}
-   <div class="resultInfo">用时 ${(elapsed/1000).toFixed(2)} 秒 <div>${personal}</div><div id="rankStatus">${rankEscape(status.text)}</div></div>
-   ${night?nightButtons(win):`
+   show(`<section class="finishCard">
+   <div class="finishBike">${bike(car)}</div>
+   <h2>${headline}</h2>
+   <strong>${score} 分</strong>
+   <p>消除 ${pairs} 对 · 最高 ${best} 连击</p>
+   ${night?nightButtons():`
    ${win&&level===4?'<button class="boardLink" onclick="board()">查看风云榜</button>':''}
-   ${win&&level<4?`<button class="gold" onclick="advanceTour()">下一关 · ${stages[level+1]} →</button>`:''}
+   ${win&&level<4?`<button class="gold" onclick="advanceTour()">下一关 →</button>`:''}
    <div class="line"><button onclick="garage()">换辆车</button><button class="${win&&level<4?'':'gold'}" onclick="start()">再玩一次</button></div>`}
-   <p><button onclick="home()">返回首页</button></p>`)
+   <button class="finishHome" onclick="home()">返回首页</button></section>`)
  }
  if(!win){ping(180,.45);result();return}
  message(night?'天亮啦，早点休息。':'出口已通，出发！');resizeBoard(1)
