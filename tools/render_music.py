@@ -17,6 +17,17 @@ M={'C':'E.GA.GDE','F':'C.DEC.A,-','E':'B,DEG.B.A','A':'G.E.D.C-', 'D':'F.AC^A.GF
 B={'C':'G.AGE.CD','F':'A.GEC.A,-','E':'G.EB,D.EG','A':'C^BA.G.E-','D':'D.EF.AC^A','G':'B.AGD.B,-','B':'G.D.G.AB','R':'F#.A.D.ED'}
 F={'C':'-E-GA.GE','F':'AC^A.G-EC','E':'-GAB.E.G','A':'A-AEC-DE','D':'D-FA.C^AD','G':'-D-GBA.G','B':'BG-DG.B-','R':'A-AF#D.EA'}
 K={'C':'C.DE-G.A','F':'C^-AG.EC-','E':'BE-G.BG-','A':'-A.C^AG.E','D':'F-DEFA.G','G':'G-BA.D-G','B':'D-G.B.A-','R':'D.F#A.D-E'}
+def soft_bass(out,notes,beat):
+ # Add a round fundamental with a quiet octave and a smooth attack/release.
+ for pos,key,dur,vel in notes:
+  t=np.arange(round((dur*beat+.085)*R))/R
+  phase=2*np.pi*440*2**((key-69)/12)*t
+  attack=np.sin(np.minimum(t/.028,1)*np.pi/2)**2
+  release=np.cos(np.clip((t-dur*beat)/.085,0,1)*np.pi/2)**2
+  wave=(np.sin(phase)+.16*np.sin(2*phase))*attack*release*np.exp(-2.7*t)
+  idx=(round(pos*R)+np.arange(len(t)))%len(out)
+  out[idx]+=wave[:,None]*.088*vel/86
+
 def render(game):
  syn=ptr(L.new_fluid_synth,settings)
  assert L.fluid_synth_sfload(syn,b'/usr/share/sounds/sf2/TimGM6mb.sf2',1)>=0
@@ -28,8 +39,12 @@ def render(game):
  beat=60/(132 if game else 108)
  bars=''.join(sections)
  events=[]
+ bass_notes=[]
  def note(c,key,pos,dur,v):
   t=(bar*4+pos)*beat
+  if game and c==3:
+   bass_notes.append((t,key,dur,v+rng.randrange(-3,4)))
+   return
   events.extend([(t,1,c,key,v+rng.randrange(-3,4)),(t+dur*beat,0,c,key,0)])
  for bar,ch in enumerate(bars):
   part,j=divmod(bar,8)
@@ -40,7 +55,7 @@ def render(game):
   for k in range(8):
    pos=k*.5+(.026 if game else .062)*(k%2)
    if not quiet or k%2==0:note(9,46 if k==7 and j%2 else 42,pos,.19,47 if k%2 else 36)
-   if k in ([0,3,5,6] if game and j%2 else [0,4,7] if game else [0,4]):note(9,36,pos,.3,88 if game else 64)
+   if k in ([0,3,5,6] if game and j%2 else [0,4,7] if game else [0,4]):note(9,36,pos,.3,60 if game else 64)
    if k in [2,6]:note(9,38 if game and not quiet else 37,pos+.01,.28,76 if game else 58)
    if j==7 and k>=6:note(9,47-k%3,pos+.25,.16,55)
    if strong and k in (1,5):note(9,70,pos,.19,57)
@@ -82,7 +97,12 @@ def render(game):
    else:L.fluid_synth_noteoff(syn,c,key)
  if head<len(samples):L.fluid_synth_write_float(syn,len(samples)-head,P(base+8*head),0,2,P(base+8*head),1,2)
  out=samples[length:]
- out=np.tanh(.15*out/np.sqrt(np.mean(out**2)))*.92
+ if game:
+  out*=.102/np.sqrt(np.mean(out**2))
+  soft_bass(out,bass_notes,beat)
+ else:
+  out*=.15/np.sqrt(np.mean(out**2))
+ out=np.tanh(out)*.92
  name='play' if game else 'home'
  print(name,len(out)/R,np.max(abs(out)))
  subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar',str(R),'-ac','2','-i','-','-ar','24000','-b:a','56k','game/music/'+name+'.mp3'],input=out.tobytes(),check=True)
