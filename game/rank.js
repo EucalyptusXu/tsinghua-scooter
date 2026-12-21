@@ -28,14 +28,16 @@ function rankFrame(content){
  main.innerHTML=`<section class="rankScreen"><div class="honor">
  <div class="rhead"><button onclick="home()">‹ 首页</button><div class="honorTitle"><h2>清华园风云榜</h2><span>四关总榜</span></div><button onclick="editIdentity()" ${ranking?'':'disabled'}>我的身份</button></div>${content}</div></section>`
 }
-async function board(hard=difficult,k=metric){
+let archive=false
+async function board(hard=difficult,k=metric,old=false){
+ archive=!hard&&old
  const seq=++rankRequest
  rankHard=hard;metric=k
  rankFrame('<p role="status">正在读取成绩…</p>')
  try{
    await lastSubmission
    const pending=(await flushTours())||uploadWarning
-   const data=await rankApi('tourBoard',{hard,metric:k})
+   const data=await rankApi('tourBoard',{hard,metric:k,layered:!hard&&!archive})
    if(seq!==rankRequest||mode!=='rank')return
    ranking={...data,pending}
    renderRank()
@@ -59,15 +61,15 @@ function renderRank(){
  const list=rows.map((r,i)=>`<div class="rrow ${mine===i?'self':''}"><b>${i+1}</b>${portrait(r.avatar)}<div>${rankEscape(r.name)}${mine===i?' · 我':''}<small>${rankEscape(r.school)} ${rankEscape(r.title)}</small></div><img src="fleet/${r.ride}.webp" alt="${models[r.ride][0]}"><strong>${displayMetric(metric,r[metric])}</strong></div>`).join('')
  const record=values=>Object.keys(categories).map(k=>`<span>${categories[k]}<b>${displayMetric(k,values[k])}</b></span>`).join('')
  rankFrame(`<div class="rtabs">${tabs}</div>
- <div class="rtabs medals">${Object.entries(categories).map(([k,name])=>`<button aria-pressed="${metric===k}" onclick="board(rankHard,'${k}')">${name}</button>`).join('')}</div>
- <div class="rbar"><small>${rows.length} 人通关</small><button onclick="board(rankHard)">刷新</button></div>
+ <div class="rtabs medals">${Object.entries(categories).map(([k,name])=>`<button aria-pressed="${metric===k}" onclick="board(rankHard,'${k}',archive)">${name}</button>`).join('')}</div>
+ <div class="rbar"><small>${archive?'经典榜 · ':''}${rows.length} 人通关</small>${rankHard?'':`<button onclick="board(false,metric,!archive)">${archive?'返回新榜':'查看旧榜'}</button>`}<button onclick="board(rankHard,metric,archive)">刷新</button></div>
  <div class="podium">${podium}</div>
  <div class="rlist">${list||'还没有人连过四关，来争第一名吧！'}</div>
  <div class="myLine">${mine<0?'我 · 还未上榜':'我 · 第 '+(mine+1)+' 名　'+displayMetric(metric,rows[mine][metric])} ${mine>0?' · '+(gap?'距上一名 '+displayMetric(metric,gap):tie):''}</div>
  <details><summary>我的纪录与上榜规则</summary><h4>${rankHard?'困难':'普通'} · 四关个人最佳</h4><div class="records">${record(records)}</div>
  <p>选同一难度，从宿舍连过四关，成绩就会自动公开。中途失败、重玩、回首页或刷新会中断挑战。每关可用一件道具。总用时只算游玩时间，积分和消除对数相加，连击取四关最高。每人每项保留历次最佳。时间相同看消除数，积分相同看用时，连击相同看积分，消除数相同看用时。仍相同则先提交者优先。</p>
  <p>本机身份 · ${p.id?'骑士 '+p.id:'首次挑战时生成编号'}。昵称可改，换设备或清除网站数据后无法自动找回。</p></details>
- <div class="entry"><small>从宿舍连过四关，成绩自动公开</small>
+ <div class="entry"><small>${archive?"旧榜仅供回顾，新成绩计入新榜":"从宿舍连过四关，成绩自动公开"}</small>
  <button class="gold" onclick="chooseDifficulty(rankHard,1)">挑战${rankHard?'困难':'普通'}四关</button></div>
  <div id="rankWarn" role="status">${rankEscape(ranking.pending)}</div>`)
 }
@@ -105,7 +107,7 @@ function openTourStage(){
    const hard=lot.hard
    const run={hard,stages:[],ticket:null}
    tour=run
-   run.ticket=rankApi('tourStart',{hard}).catch(()=>{
+   run.ticket=rankApi('tourStart',{hard,layered:lot.layered}).catch(()=>{
      if(run===tour&&mode==='play')message('没连上排行榜，这局不能上榜',4500)
      return null
    })
@@ -134,7 +136,7 @@ function tourPair(time,a,b){
  tourDelta()
  const log=trace.stage.log
  log.push(['pair',Math.max(time,log.at(-1)?.[1]||0),a,b])
- trace.cells[a]=trace.cells[b]=null
+ for(const k of [a,b])trace.cells[k]=lot.back[k].at(-1)??null
 }
 function tourShuffle(paid){
  tourDelta()
@@ -197,7 +199,7 @@ function finishTour(win,time){
  uploadWarning=''
  lastSubmission=run.ticket.then(async ticket=>{
    if(!ticket){uploadWarning='开局时没连上排行榜，成绩未同步';return}
-   const data={token:ticket.token,hard:run.hard,stages:run.stages}
+   const data={token:ticket.token,hard:run.hard,layered:!run.hard,stages:run.stages}
    let saved=false
    try{localStorage.setItem(pendingKey+ticket.token,JSON.stringify(data));saved=true}catch{}
    try{await submitTour(data)}

@@ -12,7 +12,7 @@ with sync_playwright() as p:
   t.evaluate('sound=false;start(4);resizeBoard(1)')
   assert t.evaluate("""()=>{
    const tiles=Array.from(document.querySelectorAll('.tile'))
-   return tiles.length===224&&tiles.every(el=>{
+   return tiles.length===84&&tiles.every(el=>{
     const r=el.getBoundingClientRect()
     return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
    })
@@ -22,10 +22,10 @@ with sync_playwright() as p:
     start(4)
     const {cells,cols,depth}=lot
     for(let i=0;i<cells.length;i++)
-     if(i<4*cols||i>=depth*cols||lot.zone(i)===z)cells[i]=null
+     if(i<3*cols||i>=depth*cols||lot.zone(i)===z)cells[i]=null
     paint();update()
     if(!road||!challenge.safe||document.querySelector('#leave').hidden)return false
-    for(let i=9*cols;i<10*cols;i++)if(lot.bays[i]&&lot.zone(i)===z)lot.closed.add(i)
+    for(let i=5*cols;i<6*cols;i++)if(lot.bays[i]&&lot.zone(i)===z)lot.closed.add(i)
     update()
     return !road&&document.querySelector('#rescue').textContent.includes('封')
    }""",zone),zone

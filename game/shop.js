@@ -3,8 +3,8 @@ const saveKey='tsinghua.market.v24'
 const items=[
  ['智能 AI 豆角的一次通话',3000,'高亮一对车，优先帮你开路'],
  ['学生会名牌',5000,'四关通用 · 禁停 30 秒，清空拥堵值'],
- ['召唤管车阿姨',6000,'重新排列剩余车辆，保留空位'],
- ['挪别人车',10000,'点选移走一辆车，不计分']
+ ['召唤管车阿姨',6000,'打乱前排的车，保留空位'],
+ ['挪别人车',10000,'挪走最前面的一辆车，不计分']
 ]
 const rates=[null,[20,800,500],[25,1500,800],[30,2500,1200],[35,3500,1500]]
 const fmt=n=>n.toLocaleString('en-US')
@@ -126,14 +126,14 @@ function cancelTarget(){
 function removeBike(i){
  cancelTarget()
  if(!spend(3)){message('背包里没有挪车道具了');return}
- resetMove();unselect();lot.cells[i]=null
+ resetMove();unselect();rideAway([i])
  paint();recover();update();ping(460)
  message(road?'已挪车，出口畅通！':'已挪走这辆车，不计分')
 }
 function recover(){
  if(emptyLot()||lot.pair(true))return false
  resetMove()
- if(lot.cells.filter(m=>m!=null).length===1){
+ if(lot.remaining()===1){
    lot.cells.fill(null);paint();message('最后一辆落单车被车主骑走了')
  }else{
    tourShuffle(false);paint();message('没有可连的车，已免费洗牌')

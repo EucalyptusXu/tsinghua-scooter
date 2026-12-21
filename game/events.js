@@ -70,7 +70,7 @@ function temporaryBlock(kind,clock){
  const marked=lot.cells.flatMap((_,i)=>cell(i).classList.contains('clue')?[i]:[])
  if(marked.length===1&&selected!=null)marked.push(selected)
  const spaces=lot.bays.flatMap((ok,i)=>ok&&lot.cells[i]==null&&i!==lot.start&&i!==lot.exit?[i]:[])
- const candidates=road?[...road.slice(1,-1),...spaces]:spaces
+ const candidates=(road?[...road.slice(1,-1),...spaces]:spaces).filter(i=>!lot.layered||clock-crowd.cleared[i]>=3000)
  for(const i of candidates){
    lot.closed.add(i)
    const safe=lot.blockers()!=null&&lot.pair(true)&&(marked.length!==2||lot.link(...marked))

@@ -6,7 +6,7 @@ function resizeBoard(value,anchor){
  const w=v.clientWidth,h=v.clientHeight
  const tall=lot.twin?w<h:rows>cols
  const old=zoom
- zoom=Math.min(lot.ring?(h<300?10:6):2.6,Math.max(1,value))
+ zoom=Math.min(lot.ring?(h<300?10:6):lot.layered?4:2.6,Math.max(1,value))
  if(anchor){
    dragX=anchor.x-(anchor.x-dragX)*zoom/old
    dragY=anchor.y-(anchor.y-dragY)*zoom/old
@@ -29,10 +29,20 @@ function resizeBoard(value,anchor){
  if(!portrait&&lot.ring&&unit>pitch)unit=pitch+(unit-pitch)*.65
  // Fill the vertical space between the dorm entrance and exit.
  if(portrait&&tall&&!lot.ring&&!lot.dining)unit=Math.max(h*.5,h-246)*zoom/rows
- const center=portrait&&tall&&!lot.ring&&!lot.dining ? .5+21/h:lot.ring ? 0.5+(top-bottom)/(2*h):lot.dining?(tall ? Math.min(.865,1-88/h)-rows*.5*unit/height : 0.50):tall ? 0.542 : 0.608
+ let center=portrait&&tall&&!lot.ring&&!lot.dining ? .5+21/h:lot.ring ? 0.5+(top-bottom)/(2*h):lot.dining?(tall ? Math.min(.865,1-88/h)-rows*.5*unit/height : 0.50):tall ? 0.542 : 0.608
+ if(lot.layered){
+   const short=h<450
+   const above=short?74:lot.ring?(sideGate?109:129):lot.dining?108:Math.max(134,h*.235)
+   const below=short?66:sideGate?74:100
+   const space=Math.max(80,h-above-below)
+   unit=space*zoom/rows
+   pitch=Math.min((width-(sideGate?64:12)*zoom)/cols,unit*1.28)
+   unit=Math.min(unit,pitch*1.48)
+   center=.5+(above-below)/(2*h)
+ }
  // Keep the full map centered. While zoomed, allow even the outermost
  // bays to move well inside the controls, without losing the whole board.
- const mobile=lot.ring&&zoom>1&&Math.min(w,h)<=600
+ const mobile=(lot.ring||lot.layered)&&zoom>1&&Math.min(w,h)<=600
  const marginX=mobile&&portrait?4:mobile?Math.min(w*.32,116):0,marginY=mobile&&portrait?Math.max(top,bottom):mobile?Math.min(h*.44,176):0
  const bx=mobile?Math.max(0,(cols*pitch-w)/2+marginX): (width-w)/2
  const by=mobile?Math.max(0,(rows*unit-h)/2+marginY+Math.abs(center-.5)*height): (height-h)/2

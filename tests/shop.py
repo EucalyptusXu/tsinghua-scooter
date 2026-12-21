@@ -38,19 +38,18 @@ with sync_playwright() as p:
     t.reload()
     assert ev("wallet().stock.join()==='1,1,1,1'&&wallet().balance===0")
     print('wallet, purchase, reload OK')
-    ev("sound=false;start(2);trafficTick(3700);trafficTick(6100);nextTrip=0;trafficTick(6400)")
-    assert ev("trip.inward")
+    ev("sound=false;start(2);crowd.next=0;layerTick(200)")
+    assert ev("!!crowd.wave")
     t.locator('.tools button').last.click()
     t.wait_for_timeout(250)
     assert ev("mode==='market'")
     t.locator('article button').nth(1).click()
-    assert ev("badgeActive()&&!trip&&used[1]===1")
+    assert ev("badgeActive()&&!crowd.wave&&used[1]===1")
     assert ev("""()=>{
-      let x=badgeEnd-300
-      arriving=true;beginTrip(x)
-      if(trip?.inward)return false
-      resetTraffic();arriving=true;beginTrip(badgeEnd+1)
-      return trip?.inward
+      crowd.next=0;crowd.visits=0;layerTick(badgeEnd-300)
+      if(crowd.wave)return false
+      crowd.next=0;crowd.visits=0;layerTick(badgeEnd+1)
+      return !!crowd.wave
     }""")
     for i in (0,2,3):
         ev('start(1)')
@@ -64,8 +63,8 @@ with sync_playwright() as p:
             assert ev('wallet().stock[3]===1')
             ev("market('bag');activate(3)")
             before=ev('score')
-            t.locator('.tile').first.click()
-            assert ev('score')==before and t.locator('.tile').count()==49
+            t.locator('.tile.stacked').first.click()
+            assert ev('score')==before and ev('lot.remaining()===45') and t.locator('.tile').count()==40
     assert ev("wallet().stock.every(n=>!n)")
     print('all four tools OK')
     assert ev("""()=>{
@@ -74,9 +73,9 @@ with sync_playwright() as p:
          saveWallet({...wallet(),stock:[4,3,3,3]})
          if(n===4){
            market('bag');activate(1)
-           runEvent('下课铃',100);trafficTick(2600)
-           runEvent('上课高峰',2700);if(trip)return false
-           runEvent('奶蛙车聚会',3000);if(trip)return false
+           for(const t of [8000,16000,24000]){
+             crowd.next=t;layerTick(t);if(crowd.wave)return false
+           }
          }
          if(n!==4){
            market('bag');activate(3)

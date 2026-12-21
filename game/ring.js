@@ -60,15 +60,15 @@ function resetMove(){
  if($('#mini'))drawMini()
 }
 function moveTick(clock){
- if(road&&!lot.twin)return
+ if(road&&!lot.twin&&!lot.layered)return
  if(!moving){
    if(clock<nextMove)return
    const {cells,cols,bays,start,exit}=lot
    const choices=[]
    cells.forEach((m,from)=>{
-     if(m==null||from===selected||from===start||from===exit||cell(from).classList.contains('clue'))return
+     if(m==null||lot.back[from].length||from===selected||from===start||from===exit||cell(from).classList.contains('clue'))return
      for(const to of [from-1,from+1,from-cols,from+cols]){
-       if(lot.closed.has(to)||!bays[to]||cells[to]!=null||to===start||to===exit||Math.abs(from%cols-to%cols)>1)continue
+       if(lot.layered&&clock-crowd.cleared[to]<3000||lot.closed.has(to)||!bays[to]||cells[to]!=null||to===start||to===exit||Math.abs(from%cols-to%cols)>1)continue
        choices.push({from,to})
      }
    })
@@ -83,7 +83,7 @@ function moveTick(clock){
    drawMini()
  }
  const {from,to,node,time}=moving
- const t=Math.min(1,(clock-time)/1900)
+ const t=Math.min(1,(clock-time)/(lot.layered?1150:1900))
  const f=t*t*(3-2*t)
  const [a,b]=xy(from),[x,y]=xy(to)
  node.style.left=(a+(x-a)*f)/lot.cols+'%'

@@ -170,3 +170,40 @@ body:has(#nl-badge-frame) {background-color:#ffedc8}
  .ring #mine:not(.depart){background:#ffe376c9;border-radius:50%;box-shadow:0 0 0 2px #75339d}
  .ring footer{gap:4px}
 }
+
+/* Each stack is a single target. Park the shaded bikes a little further
+   up the same bay so that the silhouette of the active bike stays clear. */
+.layers #tiles .tile .rear{
+ position:absolute;top:50%;left:50%;width:72%;height:72%;object-fit:contain;
+ transform:translate(calc(-43% + 7% * var(--row)),calc(-66% - 11% * var(--row)));
+ filter:saturate(.45) brightness(.83);pointer-events:none
+}
+.layers #tiles .tile.stacked svg{translate:-4% 7%;scale:.98;filter:drop-shadow(1px -1px 0 #fff4ce) drop-shadow(1px 1px 1px #45263a66)}
+.layers #tiles .stacked:is(.chosen,.clue) svg{filter:drop-shadow(0 0 2px white) drop-shadow(0 0 5px var(--lit))}
+.layers #sixHall{width:calc(4 * var(--pitch));background-size:100% 96%}
+.layers #sixHall strong{font-size:clamp(10px,calc(var(--pitch)*.3),16px);padding:3px 5px;letter-spacing:0}
+.layers #sixHall b{font-size:clamp(9px,calc(var(--pitch)*.23),13px);padding:1px 4px}
+.layers #sixHall b:nth-child(2){left:86%}
+.layers #sixHall b:nth-child(4){left:14%}
+.layers.meal:not(.ring) .tall .hall{width:50%;left:25%;height:44%;bottom:55.55%}
+.layers.twin .tower{width:calc(2 * var(--pitch));height:calc(4 * var(--unit));top:calc(3 * var(--unit));scale:1}
+.layers:not(.ring) #mine{width:min(var(--pitch),var(--unit));height:min(var(--pitch),var(--unit))}
+.layers:not(.ring) #mine b{font-size:clamp(10px,calc(var(--pitch)*.25),15px);left:50%;top:-48%;transform:translateX(-50%)}
+.layers:not(.meal) #mine .student{left:-98%}
+.layers:not(.meal) #mine.depart .student{left:4%}
+.layers.meal:not(.ring) #mine:not(.depart) .student{left:64%}
+.layers #tiles .tile.stacked:is(.chosen,.clue):before{z-index:4}
+
+@media(max-width:600px) and (orientation:portrait){
+ .layers.match:not(.meal):has(#rushMeter) aside,
+ .layers.match:not(.meal) #campusRadio{top:auto;bottom:1.6%;justify-content:flex-end;right:2%}
+ .layers.match:not(.meal) #campusRadio{left:auto;transform:none;max-width:46vw;white-space:normal}
+ .layers.match:not(.meal) #campusRadio:not(:empty):before{display:none}
+ .layers.match:not(.meal) aside span{max-width:46vw;white-space:normal;text-align:center}
+ .layers.match:not(.meal) footer .tools{margin-right:auto}
+ .layers.match:not(.meal):has(#leave:not([hidden])) aside,
+ .layers.match:not(.meal):has(#leave:not([hidden])) #campusRadio{display:none}
+ .layers.ring #exit:not(.sideExit){font-size:10px}
+ .layers.ring:has(#rushMeter) aside{justify-content:flex-start;top:calc(1% + 70px)}
+ .layers.ring aside #message{white-space:normal;max-width:41vw}
+}

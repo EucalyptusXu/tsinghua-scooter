@@ -4,6 +4,7 @@ const rand=n=>Math.floor(Math.random()*n)
 const source=require('node:fs').readFileSync('game/links.js','utf8')
 const {parking,routeSeeds}=Function('rand',source+';return {parking,routeSeeds}')(rand)
 for(const [key,seeds] of Object.entries(routeSeeds)){
+ if(key.startsWith("L"))continue // covered by layers.cjs
  const [cols,rows]=key.split('x').map(Number)
  if(key==="18x12")continue // east/west seeds are exercised on the 12x18 board
  const dense=key==="18x21",twin=dense||cols*rows===256,ring=twin||cols*rows===224||key==="12x18",dining=cols*rows===126||cols*rows===130

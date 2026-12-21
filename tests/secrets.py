@@ -30,12 +30,13 @@ with sync_playwright() as p:
  print('returned')
  ev("""()=>{
  const ids=lot.cells.flatMap((m,i)=>m!=null?[i]:[])
+ ;[ids[4],ids[6]]=[ids[6],ids[4]]
  for(let j=0;j<ids.length;j+=2)lot.cells[ids[j]]=lot.cells[ids[j+1]]=[9,10,11][j/2%3]
  paint();update()
  for(const i of ids.slice(0,6))cell(i).click()
  }""")
  print(ev('[pairs,lot.cells.filter(m=>m!=null).length,book()]'))
- assert ev("book().parade&&lot.cells.filter(m=>m!=null).length===38")
+ assert ev("book().parade&&lot.remaining()===34")
  assert t.locator(".discovery img").get_attribute("src")=="album/crew0.webp"
  assert t.locator(".parade img.milk").count()==4
  assert "奶蛙保护协会会长" in t.inner_text(".discovery")

@@ -179,8 +179,8 @@ function prepareSecrets(){
      if(need<=0)break
      if(isFrog(old)||!pool.length)continue
      const next=pool.pop()
+     lot.remap(lot.types.map(m=>m===old?next:m))
      lot.types[lot.types.indexOf(old)]=next
-     lot.cells.forEach((m,i)=>{if(m===old)lot.cells[i]=next})
      need--
    }
  }
@@ -200,8 +200,8 @@ function afterMatch(model,a,b){
      const u=candidates.pop(),idx=candidates.findIndex(i=>lot.cells[u]===lot.cells[i])
      if(idx<0)continue
      const v=candidates.splice(idx,1)[0]
+     rideAway([u,v])
      for(const i of [u,v]){
-       lot.cells[i]=null;cell(i).outerHTML=tileHTML(null,i)
        const [x,y]=xy(i)
        $('#board').insertAdjacentHTML('beforeend',`<i class="jumpFrog" style="left:${x/lot.cols}%;top:${y/lot.rows}%">${runner(i%3+1)}</i>`)
      }

@@ -8,13 +8,14 @@ const weekOf=ms=>Math.floor((ms+8*3600000-4*86400000)/604800000)
 const metrics={time:'time ASC,pairs ASC',score:'score DESC,time ASC',best:'best DESC,score DESC',pairs:'pairs ASC,time ASC'}
 const honors=['早八特种兵','清华消消王','手速天花板','清华最强大脑']
 const check=(ok,msg='请求无效')=>{if(!ok)throw Error(msg)}
-// Legacy single-stage runs keep slots 1..4. Full campaigns occupy 5 and 6.
+// Legacy single-stage runs keep slots 1..4. Classic, hard and layered campaigns occupy 5, 6 and 7.
 async function leaders(db,week,level,metric){
  const order=metrics[metric]
  return await query(db,`WITH ranked AS (SELECT *,row_number() OVER(PARTITION BY player ORDER BY ${order},id) AS rn FROM runs WHERE player<>${testId} AND (? IS NULL OR week=?) AND level=?)
  SELECT player, name,school,avatar,ride,title,time,score,best,pairs FROM ranked r JOIN players p ON p.id=r.player WHERE rn=1 ORDER BY ${order},r.id`).all(week,week,level)
 }
 async function api(data,db){
+ const campaign=data.hard?6:data.layered===true?7:5
  const {action,level,key}=data,now=Date.now(),week=weekOf(now)
  check(typeof key==='string'&&/^[a-f0-9]{64}$/.test(key))
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(key))),b=>b.toString(16).padStart(2,'0')).join('')
@@ -23,7 +24,7 @@ async function api(data,db){
  if(!p&&action==='tourBoard'){
    // Browsing alone does not create a player or unlock a stage.
    check(typeof data.hard==='boolean'&&Object.hasOwn(metrics,data.metric))
-   return {profile:{id:null},earned:['清华园骑士'],rows:await leaders(db,null,data.hard?6:5,data.metric),records:{}}
+   return {profile:{id:null},earned:['清华园骑士'],rows:await leaders(db,null,campaign,data.metric),records:{}}
  }
  if(!p){
    await query(db,'INSERT OR IGNORE INTO players(secret,unlocks) VALUES(?,?)').run(hash,imported)
@@ -47,7 +48,7 @@ async function api(data,db){
  }
  if(['tourBoard','tourStart','tourFinish'].includes(action)){
    check(typeof data.hard==='boolean')
-   const slot=data.hard?6:5
+   const slot=campaign
    const standings=metric=>leaders(db,null,slot,metric)
    const records=()=>query(db,'SELECT min(time) time,max(score) score,max(best) best,min(pairs) pairs FROM runs WHERE player=? AND level=?').get(id,slot)
    if(action==='tourBoard'){
@@ -70,7 +71,7 @@ async function api(data,db){
      const ticket=await query(db,'SELECT started FROM tickets WHERE token=? AND player=? AND level=?').get(token,id,slot)
      check(ticket&&now-ticket.started<86400000,'本次挑战已过期')
      const verify=typeof module==='undefined'?verifyTour:require('./tour.cjs')
-     const v=verify(data.stages,data.hard)
+     const v=verify(data.stages,data.hard,slot===7)
      check(now-ticket.started+10000>=v.time,'用时校验失败')
      await query(db,'INSERT OR IGNORE INTO runs(player,week,level,time,score,best,pairs,receipt) VALUES(?,?,?,?,?,?,?,?)').run(id,week,slot,Math.round(v.time/10),v.score,v.best,v.pairs,token)
      row=await saved()

@@ -78,11 +78,16 @@ def test(scenario='boards',port=3187):
      assert row['name']=='骑车去上课' and row['score']==sum(x[0] for x in scores)
      assert row['best']==max(x[1] for x in scores) and row['pairs']==sum(x[2] for x in scores)
      assert row['time']==(sum(s['time'] for s in data['stages'])+5)//10
+    if not hard:
+     viewer.evaluate("board(false,'time',true)")
+     assert viewer.locator('.rrow').count()==0
+     viewer.get_by_text('返回新榜').click()
+     viewer.wait_for_selector('.rrow')
     print(scenario,hard,row['score'],row['pairs'],'OK')
     assert ev("""async d=>{
-     const {token}=await rankApi('tourStart',{hard:d.hard})
+     const {token}=await rankApi('tourStart',{hard:d.hard,layered:d.layered})
      for(const bad of [d.stages.slice(1),d.stages.slice().reverse(),d.stages.map((s,i)=>i?s:{...s,log:[]})]){
-       try{await rankApi('tourFinish',{hard:d.hard,token,stages:bad});return false}catch(e){if(!e.rejected)return false}
+       try{await rankApi('tourFinish',{hard:d.hard,layered:d.layered,token,stages:bad});return false}catch(e){if(!e.rejected)return false}
      }
      return true
     }""",data)

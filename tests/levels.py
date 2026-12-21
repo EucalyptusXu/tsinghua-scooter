@@ -13,7 +13,7 @@ with sync_playwright() as p:
     page.goto(os.getenv('GAME_URL','http://localhost:3000/')+'?level=4')
     ev = page.evaluate
     ev("saveWallet({...wallet(),ordinary:{1:{},2:{},3:{}}})")
-    for stage, count in enumerate([50, 96, 160, 224], 1):
+    for stage, count in enumerate([40, 56, 72, 84], 1):
         page.locator("main .gold").tap()
         page.select_option("select", str(stage))
         page.locator("main .gold").tap()

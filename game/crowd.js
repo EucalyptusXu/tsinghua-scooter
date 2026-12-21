@@ -6,7 +6,8 @@ function initCrowd(clock=0){
  const n=level-1,h=lot.hard
  crowd={warn:(h?[7,5,4,3]:[10,8,7,5])[n]*1000,
    limit:(h?[10,8,7,6]:[15,12,10,8])[n]*1000,
-   size:(h?[6,12,16,20]:[4,8,10,12])[n],max:h?5:3,cool:h?18000:25000,
+   cleared:lot.cells.map(()=>-Infinity),next:clock+parkingDelay(),visits:0,added:0,
+   size:(h?[6,12,16,20]:[4,6,8,10])[n],max:h?5:3,cool:h?18000:25000,
    count:0,base:clock,grace:clock+8000,safe:0,rest:0,freeze:0,immune:0,
    warning:false,gates:[],actors:[],wave:null,banner:0,blink:false,notes:[]}
  if(!$('#rushMeter')){
@@ -31,7 +32,7 @@ function warningOff(){
 }
 function freeSlots(){
  const {bays,cells,closed,start,exit}=lot
- return bays.flatMap((b,i)=>b&&i!==start&&i!==exit&&!closed.has(i)&&cells[i]==null?[i]:[])
+ return bays.flatMap((b,i)=>b&&i!==start&&i!==exit&&!closed.has(i)&&cells[i]==null&&(!lot.layered||playClock()-crowd.cleared[i]>=3000)?[i]:[])
 }
 function shuffled(list){
  for(let k=list.length-1;k>0;k--){
@@ -49,7 +50,7 @@ function priorityRoad(){
    const a=queue.shift()
    for(const b of [a-cols,a+cols,a-1,a+1]){
      if(!bays[b]||closed.has(b)||Math.abs(a%cols-b%cols)>1)continue
-     const d=cost[a]+Number(cells[b]!=null)
+     const d=cost[a]+Number(cells[b]!=null)+lot.back[b].length
      if(d>=cost[b])continue
      cost[b]=d;prev[b]=a;queue.push(b)
    }
@@ -67,7 +68,7 @@ function waveSlots(){
  const path=priorityRoad(),cols=lot.cols
  const distance=i=>Math.min(...path.map(j=>Math.abs(i%cols-j%cols)+Math.abs(Math.floor(i/cols)-Math.floor(j/cols))))
  const free=shuffled(freeSlots()).filter(i=>level!==3||crowd.gates.includes(lot.zone(i)))
- const count=Math.min(crowd.size,free.length-free.length%2)
+ const count=Math.min(crowd.size,free.length-free.length%2,lot.layered?parkingRoom():Infinity)
  const picked=[]
  for(let k=0;k<count;k++){
    const gate=crowd.gates[k%2]
@@ -90,8 +91,8 @@ function approaches(i){
  if(level===2)return [y<d?[near?-2:c+2,y]:[x,r+2],[c/2,d-.5]]
  const zone=lot.zone(i)
  if(zone==='楼间')return [[x,y<r/2?-2:r+2],[near?c/2-1:c/2+1,r/2]]
- if(zone==='北门')return [[x,-2],[lot.dense?(near?5:13):lot.twin?(near?4.5:11.5):c/2,d-(lot.dense?12:lot.twin?9:lot.hallRows)]]
- if(zone==='南门')return [[x,r+2],[lot.dense?(near?5:13):lot.twin?(near?4.5:11.5):c/2,d]]
+ if(zone==='北门')return [[x,-2],[lot.layered&&lot.twin?(near?3:7):lot.dense?(near?5:13):lot.twin?(near?4.5:11.5):c/2,d-(lot.layered?lot.hallRows:lot.dense?12:lot.twin?9:lot.hallRows)]]
+ if(zone==='南门')return [[x,r+2],[lot.layered&&lot.twin?(near?3:7):lot.dense?(near?5:13):lot.twin?(near?4.5:11.5):c/2,d]]
  return [[near?-2:c+2,y],[near?w:c-w,r/2]]
 }
 function actor(i,model,t,j){
@@ -136,6 +137,7 @@ function crowdRoad(before){
  if(!before&&road){
    crowd.safe=level===1?Infinity:t+10000
    crowd.base=t;warningOff();stopIncoming(t)
+   if(lot.layered&&moving)resetMove()
  }else if(before&&!road){
    crowd.safe=0
    broadcast('又堵上了！',t)
@@ -169,8 +171,8 @@ function comboTraffic(t){
      for(const i of [a,b]){
        const rider=actor(i,lot.cells[i],t,left++)
        rider.phase='return'
-       lot.cells[i]=null;cell(i).outerHTML=tileHTML(null,i)
      }
+     rideAway([a,b])
    }
    broadcast(combo+' 连击 · 校园畅通，'+left+' 辆车离开',t)
  }
@@ -192,29 +194,44 @@ function launchWave(t){
    broadcast(rushCalls[level]+' · 步行入场',t,'arrival',2800)
    return
  }
- const wave=c.wave={groups:[],parked:0}
- for(let i=0;i<ids.length;i+=2){
-   const model=lot.types[rand(lot.types.length)]
-   const due=t+1800+(i%6)*410
-   const team=ids.slice(i,i+2).map((id,j)=>actor(id,model,due-1550+j*140,i+j))
-   wave.groups.push({model,due,team})
- }
+ sendRiders(ids,t)
  broadcast(rushCalls[level]+' · '+ids.length+' 辆',t,'arrival',3200)
+}
+function sendRiders(ids,t,regular=false,behind=false){
+ const wave=crowd.wave={groups:[],parked:0,regular}
+ for(let i=0;i<ids.length;i+=2){
+   const options=lot.types.filter(m=>!behind||!ids.some(k=>lot.cells[k]===m))
+   const model=options[rand(options.length)]
+   const due=lot.layered?t+1250+i*245:t+1800+(i%6)*410
+   const team=ids.slice(i,i+2).map((id,j)=>actor(id,model,due-(lot.layered?1120:1550)+j*110,i+j))
+   wave.groups.push({model,due,team,behind,front:team.map(a=>lot.cells[a.i])})
+ }
 }
 function parkPair(group,t){
  const {model,team}=group,ids=team.map(a=>a.i)
  const clues=lot.cells.flatMap((_,i)=>cell(i).classList.contains('clue')?[i]:[])
  if(clues.length===1&&selected!=null)clues.push(selected)
- let ok=ids.every(i=>lot.cells[i]==null&&!lot.closed.has(i))
- if(ok){
+ const ready=i=>!lot.closed.has(i)&&(!lot.layered||t-crowd.cleared[i]>=3000)
+ let ok=ids.every(ready)&&!badgeActive(t)&&t>=crowd.safe
+ if(group.behind){
+   ok=ok&&ids.every((i,j)=>lot.cells[i]===group.front[j]&&lot.cells[i]!=null&&!lot.back[i].length&&i!==selected&&!clues.includes(i))
+   if(ok)for(const i of ids)lot.back[i].push(model)
+ }else if(ok&&ids.every(i=>lot.cells[i]==null)){
    for(const i of ids)lot.cells[i]=model
    ok=!!lot.pair(true)&&(clues.length!==2||!!lot.link(...clues))
    if(!ok)for(const i of ids)lot.cells[i]=null
- }
+ }else ok=false
  if(!ok){team.forEach(a=>turnAway(a,t));return}
+ if(lot.layered){
+   crowd.added+=2
+   if(trace){
+     logTour('park',ids,model,group.behind)
+     for(const i of ids)trace.cells[i]=lot.cells[i]
+   }
+ }
  crowd.wave.parked+=2
  for(const a of team){
-   cell(a.i).outerHTML=tileHTML(model,a.i)
+   cell(a.i).outerHTML=tileHTML(lot.cells[a.i],a.i)
    a.phase='walk';a.t=t;a.node.classList.add('walking')
    a.node.querySelector('svg').remove()
  }
@@ -228,7 +245,8 @@ function animateRush(t){
    }
    if(w.groups.every(g=>g.finished)){
      c.wave=null
-     broadcast('人潮散去 · '+w.parked+' 辆车停入',t,'news',1550)
+     if(w.regular)message(w.parked?['','我刚腾的啊！','今天食堂免费吗？','又来赶课了？','这儿也能停？'][level]:'还好，骑走了！')
+     else broadcast('人潮散去 · '+w.parked+' 辆车停入',t,'news',1550)
    }
  }
  c.actors=c.actors.filter(a=>{
@@ -237,7 +255,7 @@ function animateRush(t){
    if(dt<0)return true
    a.node.style.visibility='visible'
    if(a.phase==='ride'){
-     positionRider(a,a.edge,a.pos,1-(1-Math.min(1,dt/1400))**2)
+     positionRider(a,a.edge,a.pos,1-(1-Math.min(1,dt/(lot.layered?1010:1400)))**2)
      return true
    }
    const walk=a.phase==='walk',f=dt/(walk?1650:1150)
@@ -264,7 +282,7 @@ function crowdTick(t){
  else if(t<c.safe)text='保护 '+left(c.safe)
  else if(t<c.immune)text='免疫 '+left(c.immune)
  else if(t<c.freeze)text='冻结 '+left(c.freeze)
- else if(c.count>=c.max)text='人潮已结束'
+ else if(c.count>=c.max||lot.layered&&!parkingRoom())text='人潮已结束'
  else if(t<c.grace)text='观察 '+left(c.grace)
  else if(t<c.rest)text='冷却 '+left(c.rest)
  else{
@@ -278,7 +296,7 @@ function crowdTick(t){
    if(c.warning&&level===3&&c.blink!==(Math.floor(t/350)%2===0)){
      c.blink=!c.blink;drawMini()
    }
-   if(idle>=c.limit&&!moving&&!trip){
+   if(idle>=c.limit&&!moving&&!trip&&(!lot.layered||parkingRoom()>0)){
      launchWave(t)
      text=c.wave?'人潮入场':'车位已满'
      percent=0
@@ -288,4 +306,70 @@ function crowdTick(t){
  meter.firstElementChild.style.width=percent+'%'
  meter.setAttribute('aria-valuenow',percent)
  $('#rushMeter').classList.toggle('danger',c.warning)
+}
+
+// Regular traffic shares the same clock, parking budget and reservations as
+// idle waves. A visit can add one pair, never an unbounded stream of bikes.
+function parkingDelay(){
+ return [0,18000,10000,8000,6000][level]+rand([0,7001,5001,4001,4001][level])
+}
+function parkingRoom(){return Math.max(0,[0,8,14,22,30][level]-crowd.added)}
+function layerTick(t){
+ const c=crowd
+ if(lot.twin&&challenge.closure&&t>=challenge.closure.end){
+   const i=challenge.closure.i
+   challenge.closure=null;lot.closed.clear();cell(i).outerHTML=tileHTML(null,i);update()
+ }
+ if(lot.twin&&challenge.warning){
+   if(road&&t<c.safe){challenge.warning=null;return}
+   if(t<challenge.warning.at||c.wave)return
+   temporaryBlock(challenge.warning.kind,t)
+   challenge.warning=null
+   if(challenge.closure)message('借过一下，十秒就走！')
+   return
+ }
+ if(moving){moveTick(t);return}
+ if(c.wave||c.warning||emptyLot()||t<c.safe||t<c.next||t<c.immune||t<c.freeze)return
+ c.next=t+parkingDelay()
+ const visit=++c.visits
+ const available=i=>i!==lot.start&&i!==lot.exit&&i!==selected&&t-c.cleared[i]>=3000&&!cell(i).classList.contains('clue')
+ const ids=shuffled(lot.cells.flatMap((m,i)=>m!=null&&available(i)?[i]:[]))
+ if(level>=3&&visit%5===3&&!road){
+   nextMove=0;moveTick(t)
+   if(moving)return
+ }
+ if(lot.twin&&visit%6===5&&!challenge.closure){
+   const kind=rand(2)?5:6
+   challenge.warning={kind,at:t+3000}
+   message('3 秒后有'+streets[kind],3000)
+   return
+ }
+ if(level>=3&&visit%7===0&&selected==null&&!$('.clue')){
+   const a=ids[0],b=ids.find(k=>lot.zone(k)===lot.zone(a)&&lot.cells[k]!==lot.cells[a])
+   if(b!=null){
+     const swap=()=>{[lot.cells[a],lot.cells[b]]=[lot.cells[b],lot.cells[a]]}
+     swap()
+     if(lot.pair(true)){
+       if(trace){logTour('swap',a,b);for(const i of [a,b])trace.cells[i]=lot.cells[i]}
+       for(const i of [a,b])cell(i).outerHTML=tileHTML(lot.cells[i],i)
+       message('阿姨顺手理了理这排车');update();return
+     }
+     swap()
+   }
+ }
+ const free=shuffled(freeSlots()),single=ids.filter(i=>!lot.back[i].length)
+ const behind=level>1&&single.length>=2&&(free.length<2||visit%4===0)
+ if((level===1||visit%4!==2)&&parkingRoom()&&!badgeActive(t)&&(behind||free.length>=2)){
+   // Aim one of the two arrivals near a likely exit route.
+   const pool=behind?single:free,path=new Set(priorityRoad())
+   const first=pool.find(i=>path.has(i))??pool[0]
+   sendRiders([first,pool.find(i=>i!==first)],t,true,behind)
+   return
+ }
+ if(level===1||visit%4!==2)return
+ const a=ids.find(k=>ids.some(i=>i!==k&&lot.cells[k]===lot.cells[i]))
+ if(a==null)return
+ const b=ids.find(i=>i!==a&&lot.cells[i]===lot.cells[a])
+ for(const i of [a,b])actor(i,lot.cells[i],t,0).phase='return'
+ rideAway([a,b]);recover();update();message('好人一生平安！')
 }

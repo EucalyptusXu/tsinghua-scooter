@@ -13,15 +13,16 @@ with sync_playwright() as p:
   sound=false
   window.at=x=>{startAt=performance.now()-x;crowdTick(x)}
   window.ensure=(ok,msg)=>{if(!ok)throw Error(msg)}
-  window.total=()=>lot.cells.filter(m=>m!=null).length
+  window.total=()=>lot.remaining()
   window.playPair=()=>{const [a,b]=lot.pair();pick(a);pick(b)}
   window.openSpaces=()=>{
-    const ids=shuffled(freeSlots())
-    for(let j=0;j<16;j++){
-     const candidates=shuffled(lot.cells.flatMap((v,i)=>v!=null&&i!==lot.start&&i!==lot.exit?[i]:[]))
+
+    for(let j=0;j<(level===1?6:13);j++){
+     const candidates=shuffled(lot.cells.flatMap((v,i)=>v!=null&&!lot.back[i].length&&i!==lot.start&&i!==lot.exit?[i]:[]))
      const a=candidates.find(i=>candidates.some(k=>k!==i&&lot.cells[k]===lot.cells[i]))
+     if(a==null)break
      const b=candidates.find(i=>i!==a&&lot.cells[a]===lot.cells[i])
-     lot.cells[a]=lot.cells[b]=null
+     lot.take(a);lot.take(b)
     }
     paint();recover();update()
   }
@@ -54,7 +55,7 @@ with sync_playwright() as p:
     const second=c.rest+c.limit+1
     at(second-500);at(second)
     ensure(c.wave,'second wave')
-    at(second+1250)
+    at(second+850)
     const before=total()
     saveWallet({...wallet(),stock:[0,2,0,0]});market('bag');activate(1)
     ensure(!c.wave&&badgeActive()&&used[1]===1,'permit')

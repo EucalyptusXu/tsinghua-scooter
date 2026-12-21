@@ -14,13 +14,16 @@ function start(stage=level,match=null,moon=false){
  const dining=level===2,ring=level>=3,twin=level===4
  closeBox();session++
  const vertical=innerHeight>innerWidth*1.15
- lot=difficult?hardParking(level,vertical,car[0],level===3?nextGate():undefined):twin?parking(18,21,car[0],false,true):ring?parking(vertical?12:16,vertical?18:14,car[0],false,true,undefined,nextGate()):dining?parking(vertical?10:14,vertical?13:9,car[0],true):parking(vertical?5:10,vertical?10:5,car[0])
+ const shape=[null,[5,8],[8,9],[8,12],[10,11]][level]
+ if(night)lot=parking(vertical?5:10,vertical?10:5,car[0])
+ else if(difficult)lot=hardParking(level,vertical,car[0],level===3?nextGate():undefined)
+ else lot=parking(...shape,car[0],dining,ring,undefined,level===3?nextGate():undefined,rand,'layers')
  score=combo=best=pairs=0;chainAt=-Infinity;selected=null;used=[0,0,0,0];badgeEnd=0;targeting=false;road=null
  prepareSecrets()
  openTourStage()
  const {rows,cols,start,exit}=lot
  const duration=night?150:(lot.hard?hardLevels:normalLevels)[level][1]
- main.innerHTML=`<section class="play match ${location.hostname.endsWith(".netlify.app")?"hosted":""} ${lot.dense?'dense':''} ${lot.hard?'hard':''} ${twin?'meal ring twin':ring?'meal ring':dining?'meal':''}">
+ main.innerHTML=`<section class="play match ${lot.layered?'layers':''} ${location.hostname.endsWith(".netlify.app")?"hosted":""} ${lot.dense?'dense':''} ${lot.hard?'hard':''} ${twin?'meal ring twin':ring?'meal ring':dining?'meal':''}">
  <header><div class="scoreboard"><b class="place">${stages[level]}</b><div class="points"><span id="points"></span> 分</div></div>
  <div id="time">${String(Math.floor(duration/60)).padStart(2,'0')}:${String(duration%60).padStart(2,'0')}</div><button aria-label="暂停" onclick="pause()">${icon('pause')}</button><button aria-label="声音设置" class="soundButton" onclick="soundtrack.settings()">${soundtrack.symbol()}</button></header>
  <div id="view"><div id="field" style="--cols:${cols};--rows:${rows}">
@@ -52,7 +55,9 @@ function start(stage=level,match=null,moon=false){
  mode='play';soundtrack.scene('play');campus();bindMap();paint();update()
  if(level===1&&!night&&book().missing)hideFrog()
  resetTraffic();resetMove()
- if(ring&&portraitMap())$('#percent').title="全景 · 点小地图放大分区"
+ if(ring&&(portraitMap()||lot.layered&&innerHeight>=480))$('#percent').title="全景 · 点小地图放大分区"
+ else if(lot.layered&&innerHeight<480&&ring)focusCar()
+ else if(lot.layered&&innerHeight<480)resizeBoard(Math.max(1,41*rows/$('#board').getBoundingClientRect().height))
  else if(twin||ring&&Math.min(innerWidth,innerHeight)<=600)focusCar()
  else if(lot.hard&&ring){
    const rect=$('#board').getBoundingClientRect()
@@ -61,14 +66,35 @@ function start(stage=level,match=null,moon=false){
  startAt=performance.now()
  until=startAt+duration*1000
  frogTalk()
- message(night?'先消除灯下的车，让灯光照亮归途':twin?challenge.intro:ring?'从'+lot.zone(start)+'出发，绕楼去'+lot.zone(exit):dining?'饭点到了，小心有人来停车！':'点两辆同款车，帮我开条路！',3800)
+ message(night?'先消除灯下的车，让灯光照亮归途':twin?challenge.intro:ring?'从'+lot.zone(start)+'出发，绕楼去'+lot.zone(exit):dining?'饭点到了，小心有人来停车！':'先消前排，后排才会露出来！',3800)
  ping()
 }
 function cell(i){return $('#tiles').children[i]}
 function tileHTML(m,i){
  if(lot.obstacles.has(i)||lot.closed.has(i))return obstacleHTML(i)
  if(!lot.bays[i])return '<div class="outside"></div>'
- return m==null?'<div></div>':`<button class="tile" aria-label="${models[m][0]}" onclick="pick(${i})">${bike([m,0])}</button>`
+ const stack=lot.back[i]
+ const behind=stack.map((id,k)=>`<img class="rear" style="--row:${stack.length-k}" src="fleet/${id}.webp" alt="">`).join('')
+ return m==null?'<div></div>':`<button class="tile${stack.length?' stacked':''}" aria-label="${models[m][0]}${stack.length?'，后排还有车':''}" onclick="pick(${i})">${bike([m,0])}${behind}</button>`
+}
+function removeFront(i,matched=false){
+ const el=cell(i)
+ lot.take(i)
+ if(lot.layered)crowd.cleared[i]=playClock()
+ if(lot.cells[i]!=null){
+   el.outerHTML=tileHTML(lot.cells[i],i)
+   cell(i).querySelector('svg').animate([{translate:'8% -17%',opacity:.58},{translate:'0 4%',opacity:1},{translate:'0 0'}],230)
+ }else if(matched){
+   el.disabled=true;el.className='gone';el.setAttribute('aria-hidden','true')
+ }else el.outerHTML=tileHTML(null,i)
+}
+function rideAway(ids){
+ if(lot.layered&&trace){
+   tourDelta()
+   logTour('take',ids)
+   for(const k of ids)trace.cells[k]=lot.back[k].at(-1)??null
+ }
+ for(const i of ids)removeFront(i)
 }
 function emptyLot(){return !lot.cells.some(m=>m!=null)}
 function paint(){
@@ -159,10 +185,8 @@ function pick(i){
  score+=gain
 
  effect(path,gain)
- for(const k of [a,i]){
-   lot.cells[k]=null
-   const el=cell(k);el.disabled=true;el.className='gone';el.setAttribute('aria-hidden','true')
- }
+ for(const k of [a,i])removeFront(k,true)
+ if(lot.cells[a]!=null||lot.cells[i]!=null)ping(660,.08)
  if(!night)comboTraffic(now-startAt)
  afterMatch(model,a,i)
  const rescued=recover()
@@ -297,7 +321,8 @@ function tick(){
    if(night)midnight(now-startAt)
    else{
      crowdTick(now-startAt)
-     if(lot.twin)challengeTick(now-startAt)
+     if(lot.layered)layerTick(now-startAt)
+     else if(lot.twin)challengeTick(now-startAt)
      else if(lot.ring&&!crowd.wave)moveTick(now-startAt)
      else if(lot.dining&&!crowd.wave)trafficTick(now-startAt)
    }
