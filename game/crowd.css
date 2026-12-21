@@ -1,0 +1,29 @@
+#rushMeter,#campusRadio{position:absolute;pointer-events:none;z-index:7;color:white;border:2px solid #38274e;border-radius:14px;box-shadow:0 2px #38274e55}
+#rushMeter{top:calc(2% + 57px);left:2%;display:flex;align-items:center;gap:7px;font-size:13px;background:#38274eea;padding:5px 10px}
+#rushMeter div{border-radius:6px;height:8px;background:#fff5;overflow:hidden;width:74px}
+#rushMeter i{display:block;height:100%;background:linear-gradient(90deg,#80eab3,#ffdf67);border-radius:6px}
+#rushMeter.danger{background:#a43623}
+#rushMeter.danger i{background:#ffc95a}
+#campusRadio{left:50%;top:calc(2% + 95px);transform:translateX(-50%);padding:6px 13px;background:#533784f5;font-size:14px;white-space:nowrap}
+#campusRadio:not(:empty):before{content:'校园广播  ♪  ';color:#ffe78a}
+#campusRadio:empty{display:none}
+#campusRadio.alarm,#campusRadio.arrival{background:#a93a29}
+#riders{position:absolute;inset:0;pointer-events:none;z-index:5}
+.rushRider{visibility:hidden;position:absolute;width:min(var(--unit),var(--pitch));height:min(var(--unit),var(--pitch));filter:drop-shadow(0 2px 2px #38274e66)}
+.rushRider .student{left:12%;bottom:23%;width:107%;height:107%;clip-path:inset(0 0 29% 0)}
+.rushRider svg{position:relative;display:block}
+.rushRider.walking .student{clip-path:none;left:0;bottom:8%;width:95%;height:95%}
+.match:has(#permit:not([hidden])) #rushMeter{display:none}
+@media(max-width:780px),(max-height:540px){
+ #rushMeter{top:calc(1% + 43px);font-size:11px;padding:3px 7px}
+ #rushMeter div{width:48px;height:6px}
+ #campusRadio{font-size:11px;top:calc(1% + 74px);padding:4px 8px}
+}
+@media(max-width:600px){
+ .match:has(#rushMeter) aside,.ring:has(#rushMeter):has(#leave:not([hidden])) aside{top:calc(1% + 77px);bottom:auto;justify-content:center}
+ .match:has(#campusRadio:not(:empty)) aside{visibility:hidden}
+ .match:has(#rushMeter) .magnify{bottom:calc(96.5dvh - 70px)}
+}
+@media(max-height:540px){
+ .match:has(#campusRadio:not(:empty)) aside{visibility:hidden}
+}

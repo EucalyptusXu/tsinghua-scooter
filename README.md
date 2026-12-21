@@ -1,0 +1,17 @@
+# 我的车呢？ · 清华园连连看
+
+[直接开始游戏](https://tsinghua-scooter.xumingxing1999.chatgpt.site/)
+
+点击两辆同款车，用最多转两次弯的连线消除。清出从自己的车到出口的路线后，点「开出去上课」。四关均有普通、困难模式。连击可暂时抵御人潮。
+
+## 本地启动
+
+使用 Node.js 24，在仓库根目录执行 `node server.cjs`，访问 http://localhost:3000 。无需安装运行时依赖。服务默认监听所有网络接口，使用 PORT 指定端口，BOARD_DB 指定 SQLite 数据库路径。请将数据库保存在 game 目录以外。浏览器存储本机进度及身份密钥，请勿分享密钥。
+
+## 代码与部署
+
+- game 包含页面、图像、字体及规则。字体许可见 game/OFL.txt。
+- server.cjs 提供 Node.js 版静态资源与同源 /api/rank 接口。GitHub Pages 单独托管静态文件无法运行联网榜单。
+- hosting 包含公开站点使用的 Worker 和 D1 建表迁移。部署到支持 Worker 的环境时，将 D1 绑定命名为 DB，先应用 hosting/drizzle 中的迁移。构建时在本地 .openai/hosting.json 填写站点 project_id 和 d1 字段 DB，执行 `node hosting/build.mjs`。部署产物入口为 dist/server/index.js。GitHub 推送和站点发布分别进行。
+- tests 目录中的 Node.js 规则测试可用 `node tests/race.cjs` 运行。浏览器测试需要 Python Playwright 和 Chromium。
+- 设计档案见 [docs/game-design.md](docs/game-design.md)。排行榜采用浏览器匿名身份，线上和本地数据库独立。

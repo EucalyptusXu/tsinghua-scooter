@@ -1,0 +1,75 @@
+let zoom=1,dragX=0,dragY=0,startAt
+function resizeBoard(value,anchor){
+ const v=$('#view'),field=$('#field')
+ const {rows,cols}=lot
+ const w=v.clientWidth,h=v.clientHeight
+ const tall=lot.twin?w<h:rows>cols
+ const old=zoom
+ zoom=Math.min(lot.twin?3.4:2.6,Math.max(1,value))
+ if(anchor){
+   dragX=anchor.x-(anchor.x-dragX)*zoom/old
+   dragY=anchor.y-(anchor.y-dragY)*zoom/old
+ }
+ // Keep the scene, parking bays and hit targets in one coordinate system.
+ const width=w*zoom,height=h*zoom
+ let pitch=lot.ring?Math.min(width*(tall ? 0.96 : 0.82)/cols,height*.085):lot.dining?Math.min(width*(tall?0.096:0.060),height*0.108):Math.min(width*(tall ? 0.18 : 0.071),height*.134)
+ if(lot.hard&&!lot.ring)pitch=Math.min(pitch,width*(tall ? .96 : .84)/cols)
+ const sideGate=lot.ring&&lot.destination[1]>0&&lot.destination[1]<rows
+ const top=lot.ring?Math.max(h*.125,w<=600?106:82):0
+ const bottom=lot.ring?Math.max(h*.16,w<=600?104:80):0
+ if(sideGate)pitch=Math.min(pitch,(width-30*zoom)/ (cols+1))
+ let unit=lot.ring?(h-top-bottom)*zoom/rows:lot.dining?height*(tall?Math.min(.056,(Math.min(.865,1-88/h)-78/h)/13):0.082):height*(tall ? 0.058 : 0.095)
+ if(lot.hard&&!lot.ring)unit*=lot.dining?(tall?13:9)/rows:(tall?10:5)/rows
+ const center=lot.ring ? 0.5+(top-bottom)/(2*h):lot.dining?(tall ? Math.min(.865,1-88/h)-rows*.5*unit/height : 0.50):tall ? 0.542 : 0.608
+ const bx=(width-w)/2,by=(height-h)/2
+ dragX=Math.max(-bx,Math.min(bx,dragX))
+ dragY=Math.max(-by,Math.min(by,dragY))
+ field.style.width=width+'px'
+ field.style.height=height+'px'
+ field.style.setProperty('--unit',unit+'px')
+ field.style.setProperty('--pitch',pitch+'px')
+ field.classList.toggle('tall',tall)
+ field.style.transform='translate(-50%,-50%) translate('+dragX+'px,'+dragY+'px)'
+ $('#board').style.top=center*100+'%'
+ $('#percent').textContent=Math.round(zoom*100)+'%'
+ const scale=lot.twin?Math.min(pitch/255,unit/147):lot.ring?Math.min(pitch/160,unit/125):lot.dining?Math.min((cols-2*lot.wing)*pitch/1260,unit/125):Math.min(width/(tall ? 910 : 1136),height*(tall ? 0.00073 : 0.00099))
+ const world=$('#world')
+ world.style.top=(height*center-unit*rows/2-104*scale+unit*(lot.depth-.75))+'px'
+ if(lot.twin)world.style.left=(5.5-cols/2)*pitch+width/2+'px'
+ if(lot.ring)drawMini()
+ world.style.transform='translateX(-50%) scale('+scale+')'
+}
+function bindMap(){
+ const v=$('#view'),points=new Map()
+ let blockClick=false
+ startAt=performance.now()
+ resizeBoard(1)
+ const local=e=>{
+   const r=v.getBoundingClientRect()
+   return {x:e.clientX-r.left-r.width/2,y:e.clientY-r.top-r.height/2}
+ }
+ v.onwheel=e=>{e.preventDefault();resizeBoard(zoom*Math.exp(-e.deltaY*.002),local(e))}
+ v.onpointerdown=e=>{
+   if(!points.size)blockClick=false
+   const p=local(e)
+   points.set(e.pointerId,{...p,origin:p})
+   if(points.size>1)blockClick=true
+   e.target.setPointerCapture(e.pointerId)
+ }
+ v.onpointermove=e=>{
+   const prev=points.get(e.pointerId)
+   if(!prev)return
+   const p=local(e),other=[...points.values()].find(a=>a!==prev)
+   if(Math.hypot(p.x-prev.origin.x,p.y-prev.origin.y)>7)blockClick=true
+   if(other){
+     const dist=a=>Math.max(1,Math.hypot(a.x-other.x,a.y-other.y))
+     resizeBoard(zoom*dist(p)/dist(prev),other)
+   }else if(blockClick){
+     dragX+=p.x-prev.x;dragY+=p.y-prev.y;resizeBoard(zoom)
+   }
+   Object.assign(prev,p)
+ }
+ v.onpointerup=v.onpointercancel=v.onlostpointercapture=e=>points.delete(e.pointerId)
+ v.addEventListener('click',e=>{if(blockClick&&e.detail)e.stopPropagation()},true)
+}
+window.onresize=()=>{if($('#field'))resizeBoard(zoom)}

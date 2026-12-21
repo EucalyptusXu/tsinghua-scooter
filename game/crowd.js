@@ -1,0 +1,291 @@
+// All times below are elapsed play milliseconds, excluding pauses and the shop.
+let crowd
+const rushNames=['','下课回寝潮','干饭大军','六教上课潮','全校学术报告']
+const rushCalls=['','紫荆同学下课回寝啦！','下课铃响，干饭大军来了！','上课铃响，同学们赶往六教！','报告即将开始，师生集中入场！']
+function initCrowd(clock=0){
+ const n=level-1,h=lot.hard
+ crowd={warn:(h?[7,5,4,3]:[10,8,7,5])[n]*1000,
+   limit:(h?[10,8,7,6]:[15,12,10,8])[n]*1000,
+   size:(h?[6,12,16,20]:[4,8,10,12])[n],max:h?5:3,cool:h?18000:25000,
+   count:0,base:clock,grace:clock+8000,safe:0,rest:0,freeze:0,immune:0,
+   warning:false,gates:[],actors:[],wave:null,banner:0,blink:false,notes:[]}
+ if(!$('#rushMeter')){
+   $('.match').insertAdjacentHTML('beforeend','<div id="rushMeter"><strong></strong><div role="progressbar" aria-label="拥堵值" aria-valuemin="0" aria-valuemax="100"><i></i></div></div><div id="campusRadio" role="status"></div>')
+   $('#board').insertAdjacentHTML('beforeend','<div id="riders"></div>')
+ }
+}
+function playClock(){return performance.now()-startAt}
+function broadcast(text,t,kind='news',ms=2400){
+ const node=$('#campusRadio')
+ node.textContent=text;node.className=kind
+ crowd.banner=t+ms
+ const pitches=kind==='alarm'?[587,784,587]:kind==='arrival'?
+  [[],[880,1319,880],[659,523,587,392],[392,523,659,784],[523,659,784,1047]][level]:[784,1047]
+ crowd.notes=pitches.map((hz,i)=>[t+i*165,hz])
+}
+function warningOff(){
+ const had=crowd.warning
+ crowd.warning=false;crowd.gates=[];crowd.blink=false
+ if(had&&level===3)drawMini()
+ if($('#campusRadio').className==='alarm'){$('#campusRadio').textContent='';crowd.notes=[]}
+}
+function freeSlots(){
+ const {bays,cells,closed,start,exit}=lot
+ return bays.flatMap((b,i)=>b&&i!==start&&i!==exit&&!closed.has(i)&&cells[i]==null?[i]:[])
+}
+function shuffled(list){
+ for(let k=list.length-1;k>0;k--){
+   const j=rand(k+1);[list[j],list[k]]=[list[k],list[j]]
+ }
+ return list
+}
+// Recover one minimum-blocker driving route, even before the road is open.
+function priorityRoad(){
+ if(road)return road
+ const {start,exit,cols,cells,bays,closed}=lot
+ const cost=cells.map(()=>Infinity),prev=[],queue=[start]
+ cost[start]=0
+ while(queue.length){
+   const a=queue.shift()
+   for(const b of [a-cols,a+cols,a-1,a+1]){
+     if(!bays[b]||closed.has(b)||Math.abs(a%cols-b%cols)>1)continue
+     const d=cost[a]+Number(cells[b]!=null)
+     if(d>=cost[b])continue
+     cost[b]=d;prev[b]=a;queue.push(b)
+   }
+ }
+ const path=[]
+ for(let i=exit;i!=null;i=prev[i])path.push(i)
+ return path
+}
+function chooseGates(){
+ const free=freeSlots(),gates=shuffled(Object.keys(gateColors).filter(g=>g!=='楼间'))
+ const count=g=>free.filter(i=>lot.zone(i)===g).length
+ return gates.sort((a,b)=>Math.min(crowd.size/2,count(b))-Math.min(crowd.size/2,count(a))).slice(0,2)
+}
+function waveSlots(){
+ const path=priorityRoad(),cols=lot.cols
+ const distance=i=>Math.min(...path.map(j=>Math.abs(i%cols-j%cols)+Math.abs(Math.floor(i/cols)-Math.floor(j/cols))))
+ const free=shuffled(freeSlots()).filter(i=>level!==3||crowd.gates.includes(lot.zone(i)))
+ const count=Math.min(crowd.size,free.length-free.length%2)
+ const picked=[]
+ for(let k=0;k<count;k++){
+   const gate=crowd.gates[k%2]
+   let choices=gate?free.filter(i=>lot.zone(i)===gate):free
+   if(!choices.length)choices=free
+   if(k%4===0||k%4===3){
+     const nearest=Math.min(...choices.map(distance))
+     choices=choices.filter(i=>distance(i)===nearest)
+   }
+   const i=choices[rand(choices.length)]
+   free.splice(free.indexOf(i),1);picked.push(i)
+ }
+ return picked
+}
+function bayPoint(i){return [i%lot.cols+.5,Math.floor(i/lot.cols)+.5]}
+function approaches(i){
+ const [x,y]=bayPoint(i),{cols:c,rows:r,depth:d,wing:w}=lot
+ const near=x<c/2
+ if(level===1)return [[near?-2:c+2,y],[c/2,-.8]]
+ if(level===2)return [y<d?[near?-2:c+2,y]:[x,r+2],[c/2,d-.5]]
+ const zone=lot.zone(i)
+ if(zone==='楼间')return [[x,y<r/2?-2:r+2],[near?c/2-1:c/2+1,r/2]]
+ if(zone==='北门')return [[x,-2],[lot.twin?(near?4.5:11.5):c/2,d-(lot.twin?9:8)]]
+ if(zone==='南门')return [[x,r+2],[lot.twin?(near?4.5:11.5):c/2,d]]
+ return [[near?-2:c+2,y],[near?w:c-w,r/2]]
+}
+function actor(i,model,t,j){
+ const [edge,door]=approaches(i)
+ const node=document.createElement('div')
+ node.className='rushRider'
+ node.innerHTML=student(1+j%2)+(model==null?'':bike([model,0]))
+ $('#riders').append(node)
+ const a={node,edge,door,pos:bayPoint(i),i,t,phase:'ride'}
+ crowd.actors.push(a)
+ return a
+}
+function positionRider(a,from,to,p){
+ const x=from[0]+(to[0]-from[0])*p,y=from[1]+(to[1]-from[1])*p
+ a.current=[x,y]
+ a.node.style.left=x/lot.cols*100+'%'
+ a.node.style.top=y/lot.rows*100+'%'
+ a.node.style.transform='translate(-50%,-50%) scaleX('+(to[0]>from[0]?-1:1)+')'
+}
+function turnAway(a,t){
+ if(!a.current){a.node.remove();a.phase='done';return}
+ a.phase='return';a.t=t;a.pos=a.current
+}
+function divertWave(t){
+ if(!crowd.wave)return
+ for(const a of crowd.actors)if(a.phase==='ride')turnAway(a,t)
+ crowd.wave=null
+}
+function stopIncoming(t){
+ divertWave(t)
+ if(trip?.inward){
+   for(const [j,r] of trip.riders.entries()){
+     const a=actor(trip.ids[j],trip.model,t,j)
+     a.current=[parseFloat(r.el.style.left)*lot.cols/100,parseFloat(r.el.style.top)*lot.rows/100]
+     turnAway(a,t)
+   }
+   resetTraffic();nextTrip=t+3500
+ }
+}
+function crowdRoad(before){
+ const t=playClock()
+ if(!before&&road){
+   crowd.safe=level===1?Infinity:t+10000
+   crowd.base=t;warningOff();stopIncoming(t)
+   if(level===2||level===3)broadcast('出口已通 · 保护 10 秒，可立即离场',t)
+ }else if(before&&!road){
+   crowd.safe=0
+   broadcast('路线被堵住了，重新清路！',t)
+ }
+ if(emptyLot())divertWave(t)
+}
+function protectParking(t){
+ crowd.base=t;warningOff();stopIncoming(t)
+ if(lot.twin&&['上课高峰','奶蛙车聚会'].includes(challenge.warning?.name)){
+   challenge.warning=null;challenge.next=t+3500
+ }
+}
+function comboTraffic(t){
+ const c=crowd
+ c.base=t
+ if(c.warning)broadcast('危机解除 · 继续加油！',t,'news',1450)
+ warningOff()
+ if(combo===5){
+   c.freeze=t+5000;broadcast('5 连击 · 拥堵暂停 5 秒',t)
+ }else if(combo===10){
+   c.immune=t+10000;divertWave(t);broadcast('10 连击 · 人潮免疫 10 秒',t)
+ }else if(combo===8||combo===15){
+   const count=combo===8?1:3
+   let left=0
+   for(let j=0;j<count;j++){
+     const ids=shuffled(lot.cells.flatMap((m,i)=>m!=null&&i!==moving?.from&&i!==selected&&!cell(i).classList.contains('clue')?[i]:[]))
+     const a=ids.find(i=>ids.some(b=>i!==b&&lot.cells[i]===lot.cells[b]))
+     if(a==null)break
+     const b=ids.find(i=>i!==a&&lot.cells[i]===lot.cells[a])
+     for(const i of [a,b]){
+       const rider=actor(i,lot.cells[i],t,left++)
+       rider.phase='return'
+       lot.cells[i]=null;cell(i).outerHTML=tileHTML(null,i)
+     }
+   }
+   broadcast(combo+' 连击 · 校园畅通，'+left+' 辆车离开',t)
+ }
+}
+function launchWave(t){
+ const c=crowd,ids=waveSlots()
+ // Students without parking spaces walk in from the edge of the campus.
+ if(ids.length<c.size){
+   const lanes=shuffled(lot.bays.flatMap((b,i)=>b&&(!c.gates.length||c.gates.includes(lot.zone(i)))?[i]:[]))
+   for(let j=0;j<Math.min(10,c.size-ids.length,lanes.length);j++){
+     const a=actor(lanes[j],null,t+j*155,j)
+     a.phase='walk';a.node.classList.add('walking')
+     a.pos=a.edge.map((v,k)=>v*.64+a.door[k]*.36)
+   }
+ }
+ c.base=t;warningOff()
+ c.count++;c.rest=t+c.cool
+ if(!ids.length){
+   broadcast(rushCalls[level]+' · 步行入场',t,'arrival',2800)
+   return
+ }
+ const wave=c.wave={groups:[],parked:0}
+ for(let i=0;i<ids.length;i+=2){
+   const model=lot.types[rand(lot.types.length)]
+   const due=t+1800+(i%6)*410
+   const team=ids.slice(i,i+2).map((id,j)=>actor(id,model,due-1550+j*140,i+j))
+   wave.groups.push({model,due,team})
+ }
+ broadcast(rushCalls[level]+' · '+ids.length+' 辆',t,'arrival',3200)
+}
+function parkPair(group,t){
+ const {model,team}=group,ids=team.map(a=>a.i)
+ const clues=lot.cells.flatMap((_,i)=>cell(i).classList.contains('clue')?[i]:[])
+ if(clues.length===1&&selected!=null)clues.push(selected)
+ let ok=ids.every(i=>lot.cells[i]==null&&!lot.closed.has(i))
+ if(ok){
+   for(const i of ids)lot.cells[i]=model
+   ok=!!lot.pair(true)&&(clues.length!==2||!!lot.link(...clues))
+   if(!ok)for(const i of ids)lot.cells[i]=null
+ }
+ if(!ok){team.forEach(a=>turnAway(a,t));return}
+ crowd.wave.parked+=2
+ for(const a of team){
+   cell(a.i).outerHTML=tileHTML(model,a.i)
+   a.phase='walk';a.t=t;a.node.classList.add('walking')
+   a.node.querySelector('svg').remove()
+ }
+ update()
+}
+function animateRush(t){
+ const c=crowd,w=c.wave
+ if(w){
+   for(const g of w.groups)if(!g.finished&&t>=g.due){
+     g.finished=true;parkPair(g,t)
+   }
+   if(w.groups.every(g=>g.finished)){
+     c.wave=null
+     broadcast('人潮散去 · '+w.parked+' 辆车停入',t,'news',1550)
+   }
+ }
+ c.actors=c.actors.filter(a=>{
+   if(a.phase==='done')return false
+   const dt=t-a.t
+   if(dt<0)return true
+   a.node.style.visibility='visible'
+   if(a.phase==='ride'){
+     positionRider(a,a.edge,a.pos,1-(1-Math.min(1,dt/1400))**2)
+     return true
+   }
+   const walk=a.phase==='walk',f=dt/(walk?1650:1150)
+   if(f>=1){a.node.remove();return false}
+   positionRider(a,a.pos,walk?a.door:a.edge,walk?f:f*f)
+   if(walk)gait(a.node.firstChild,dt,true,-1)
+   a.node.style.opacity=Math.min(1,(1-f)*4)
+   return true
+ })
+}
+function crowdTick(t){
+ const c=crowd
+ animateRush(t)
+ const label=$('#rushMeter strong'),meter=$('#rushMeter div')
+ if(t>=c.banner)$('#campusRadio').textContent=''
+ while(c.notes.length&&c.notes[0][0]<=t)ping(c.notes.shift()[1],.22)
+ const left=end=>Math.ceil((end-t)/1000)+'秒'
+ const quiet=Math.max(c.base,c.grace,c.safe,c.rest,c.freeze,c.immune,badgeEnd)
+ const idle=Math.max(0,t-quiet)
+ let text,percent=0
+ if(emptyLot()||road&&level===1)text='安全离场'
+ else if(badgeActive(t))text='名牌 '+left(badgeEnd)
+ else if(c.wave)text='人潮入场'
+ else if(t<c.safe)text='通路保护 '+left(c.safe)
+ else if(t<c.immune)text='免疫 '+left(c.immune)
+ else if(t<c.freeze)text='冻结 '+left(c.freeze)
+ else if(c.count>=c.max)text='人潮已结束'
+ else if(t<c.grace)text='观察 '+left(c.grace)
+ else if(t<c.rest)text='冷却 '+left(c.rest)
+ else{
+   percent=Math.min(100,Math.floor(idle/c.limit*100))
+   text='拥堵 '+percent+'%'
+   if(idle>=c.warn&&!c.warning){
+     c.warning=true
+     if(level===3)c.gates=chooseGates()
+     broadcast((c.gates.join('、')||rushNames[level])+' · 快消一对！',t,'alarm',c.limit-idle+100)
+   }
+   if(c.warning&&level===3&&c.blink!==(Math.floor(t/350)%2===0)){
+     c.blink=!c.blink;drawMini()
+   }
+   if(idle>=c.limit&&!moving&&!trip){
+     launchWave(t)
+     text=c.wave?'人潮入场':'车位已满'
+     percent=0
+   }
+ }
+ if(label.textContent!==text)label.textContent=text
+ meter.firstElementChild.style.width=percent+'%'
+ meter.setAttribute('aria-valuenow',percent)
+ $('#rushMeter').classList.toggle('danger',c.warning)
+}

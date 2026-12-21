@@ -1,0 +1,259 @@
+// Only empty cells inside the painted lot can carry a line. Explore each
+// direction separately: the approach direction affects the next turn cost.
+function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门',drawRandom=rand,building=''){
+ // Transform the tested south-to-north deal, including solver tie breaks.
+ const six=ring&&(cols*rows===224||cols*rows===288&&building!=='twin')
+ const sideways=six&&(gate==='东门'||gate==='西门')
+ const width=sideways?rows:cols,height=sideways?cols:rows
+ function orient(i){
+   const x=i%width,y=Math.floor(i/width)
+   if(sideways)return x*cols+(gate==='东门'?y:cols-1-y)
+   return six&&gate==='北门'?(rows-1-y)*cols+x:i
+ }
+ const order=Array.from({length:cols*rows},(_,i)=>orient(i))
+ // Pre-tested seeds keep long route searches off the mobile startup path.
+ const pool=routeSeeds[width+'x'+height]
+ let state=layoutSeed??pool[drawRandom(pool.length)]
+ function roll(n){
+   state=(Math.imul(state,1664525)+1013904223)>>>0
+   return Math.floor(n*state/4294967296)
+ }
+ const size=cols*rows, cells=Array(size).fill(null)
+ // Three sides of the hall. Trim the two outer corners of the forecourt.
+ const twin=ring&&!six
+ const hard=twin?rows===18:six?size===288:dining?size>130:size===72
+ const north=hard?4:3
+ const depth=twin?north+9:ring?rows/2+4:dining?(cols===14?3:4):0
+ const wing=twin?2:ring?cols/2-4:cols===14?3:2
+ const bays=cells.map((_,i)=>{
+   const x=Math.min(i%cols,cols-1-i%cols),y=Math.floor(i/cols)
+   if(twin)return x<wing||x===cols/2-1||y<north||y>=depth
+   if(ring)return x<wing||y<depth-8||y>=depth
+   return !dining||((y>=depth||x<wing)&&
+     (y<rows-2||x>=(cols===14?1:2)+(y===rows-1?(cols===12?2:1):0)))
+ })
+ // The first two coordinates are the inner start and the outer exit.
+ const routes=hard?[[212,11,0,-1],[59,276,0,1],[135,159,-1,0],[136,128,1,0]]:[[196,11,0,-1],[43,244,0,1],[119,143,-1,0],[120,112,1,0]]
+ const variant=twin?roll(routes.length):0
+ const [entry,goal,dx,dy]=routes[variant]
+ const sourceStart=six?(height/2+4)*width+width/2-1:twin?entry:dining&&hard?depth*cols+(roll(2)?wing:cols-1-wing):ring||dining ? depth*cols+cols/2-1 : hard?(roll(2)?1:cols-2):cols===10 ? [2,3,6,7][roll(4)] : 2
+ const sourceExit=six?width/2-2+roll(4):twin?goal:dining&&hard?size-cols+(sourceStart%cols===wing?cols-1-(cols===12?4:2):(cols===12?4:2)):dining ? size-cols+(roll(2)?3:cols-4) : size-1-sourceStart
+ const start=orient(sourceStart),exit=orient(sourceExit)
+ const obstacles=new Map(),closed=new Set()
+ if(twin){
+   // Scatter ten obstacles across the two plazas and three walkways.
+   const bands=[[],[],[],[],[]]
+   bays.forEach((valid,i)=>{
+     if(!valid||i===start||i===exit)return
+     const x=i%cols,y=Math.floor(i/cols)
+     bands[y<north?0:y>=depth?1:x<2?2:x>13?3:4].push(i)
+   })
+   for(const [j,band] of bands.entries()){
+     for(let k=0;k<[3,3,2,1,1][j];k++){
+       const i=band.splice(roll(band.length),1)[0]
+       bays[i]=false
+       obstacles.set(i,obstacles.size%5)
+     }
+   }
+ }
+ function zone(i){
+   if(twin&&Math.floor(i/cols)>=north&&Math.floor(i/cols)<depth&&Math.abs(i%cols+.5-cols/2)<1)return '楼间'
+   if(i%cols<wing)return '西门'
+   if(i%cols>=cols-wing)return '东门'
+   return i<depth*cols?'北门':'南门'
+ }
+ function neighbors(i){return adjacency[i]}
+ const adjacency=cells.map((_,i)=>{
+   return [i>=cols?i-cols:-1,i%cols<cols-1?i+1:-1,i<size-cols?i+cols:-1,i%cols?i-1:-1].map(v=>bays[v]?v:-1)
+ })
+ function link(a,b){
+   if(a===b||cells[a]==null||cells[a]!==cells[b])return null
+   // Each expansion casts straight rays. First hit uses the fewest turns.
+   let layer=[[a]]
+   for(let turns=0;turns<=2;turns++){
+     const next=[]
+     for(const path of layer){
+       const u=path.at(-1),prev=path.at(-2)
+       for(let dir=0;dir<4;dir++){
+         if(prev!=null&&(prev%cols===u%cols)===(dir%2===0))continue
+         for(let v=neighbors(u)[dir];v!==-1;v=neighbors(v)[dir]){
+           if(closed.has(v))break
+           if(v===b)return [...path,b]
+           if(cells[v]!=null)break
+           if(turns<2)next.push([...path,v])
+         }
+       }
+     }
+     layer=next
+   }
+   return null
+ }
+ function reachable(){
+   if(cells[start]!=null||cells[exit]!=null)return null
+   const queue=[[start]],seen=new Set([start])
+   for(const path of queue){
+     const u=path.at(-1)
+     if(u===exit)return path
+     for(const v of neighbors(u))if(v>=0&&!closed.has(v)&&!seen.has(v)&&cells[v]==null){
+       seen.add(v);queue.push([...path,v])
+     }
+   }
+   return null
+ }
+ // All incoming edges to a bay have the same cost. Process empty bays
+ // in the current layer, parked bikes in the next layer.
+ const edges=cells.map((_,i)=>neighbors(i).filter(v=>v>=0))
+ function blockers(){
+   let layer=[start],cost=Number(cells[start]!=null)
+   const seen=new Uint8Array(size)
+   seen[start]=1
+   while(layer.length){
+     const next=[]
+     for(const u of layer){
+       if(u===exit)return cost
+       for(const v of edges[u])if(!closed.has(v)&&!seen[v]){
+         seen[v]=1
+         if(cells[v]==null)layer.push(v)
+         else next.push(v)
+       }
+     }
+     layer=next;cost++
+   }
+ }
+ // Simulate legal links against the current board, including after a shuffle.
+ function pair(quick=false){
+   let best=null,rank=-Infinity
+   const open=!!reachable()
+   for(let u=0;u<size;u++){
+     const a=order[u]
+     const model=cells[a]
+     if(model==null)continue
+     for(let v=u+1;v<size;v++){
+       const b=order[v]
+       if(cells[b]!==model)continue
+       const path=link(a,b)
+       if(!path)continue
+       if(quick)return [a,b]
+       let value=path.length
+       if(!open){
+         cells[a]=cells[b]=null
+         const left=blockers()
+         cells[a]=cells[b]=model
+         if(!left)return [a,b]
+         const end=a===start||b===start||a===exit||b===exit
+         const row=Math.floor(u/width)
+         const center=(ring?Math.min(row,Math.abs((six?height/2+4:depth)-row)):0)
+           +Math.abs(u%width-sourceStart%width)+Math.abs(v%width-sourceExit%width)
+         value=-100*left+30*Number(end)-center+path.length
+       }
+       if(value>rank){best=[a,b];rank=value}
+     }
+   }
+   return best
+ }
+ function hint(){
+   const move=pair()
+   if(!move)return null
+   const [a,b]=move,model=cells[a],before=blockers()
+   if(!before)return {move,text:'冲分推荐 · 基础分 '+[100,120,150][link(a,b).length-2]}
+   cells[a]=cells[b]=null
+   const after=blockers()
+   cells[a]=cells[b]=model
+   const text=!after?'消掉这对就能出发！':after<before?
+     '最少挡路车辆 '+before+' → '+after+' 辆':'先腾出连线空间，再找挡路的车'
+   return {move,text}
+ }
+ function shuffle(){
+   const ids=cells.map((m,i)=>m==null?-1:i).filter(i=>i>=0)
+   for(let k=ids.length-1;k>0;k--){
+     const a=ids[k],b=ids[drawRandom(k+1)]
+     ;[cells[a],cells[b]]=[cells[b],cells[a]]
+   }
+   if(!ids.length||pair(true))return
+   // Try every source: fixed obstacles can isolate the first occupied bay.
+   for(const a of ids){
+     const b=ids.find(i=>{
+       const old=cells[i]
+       cells[i]=cells[a]
+       const visible=link(a,i)
+       cells[i]=old
+       return visible
+     })
+     if(b==null)continue
+     const match=ids.find(i=>i!==a&&cells[i]===cells[a])
+     if(match==null)continue
+     ;[cells[b],cells[match]]=[cells[match],cells[b]]
+     return
+   }
+   // No two remaining positions have a legal geometric link. Rescue one
+   // stranded pair in nearby free bays without occupying an open road.
+   const route=new Set(reachable()||[])
+   for(const a of ids){
+     const b=ids.find(i=>i!==a&&cells[i]===cells[a])
+     if(b==null)continue
+     const free=edges[a].find(i=>!closed.has(i)&&!route.has(i)&&cells[i]==null)
+     if(free!=null){cells[free]=cells[b];cells[b]=null;return}
+   }
+   for(const a of order)if(bays[a]&&!route.has(a)&&!closed.has(a)&&cells[a]==null){
+     const b=edges[a].find(i=>!closed.has(i)&&!route.has(i)&&cells[i]==null)
+     if(b==null)continue
+     const m=cells[ids.find(i=>ids.some(j=>i!==j&&cells[i]===cells[j]))]
+     for(const i of ids.filter(i=>cells[i]===m).slice(0,2))cells[i]=null
+     cells[a]=cells[b]=m
+     return
+   }
+ }
+ const frogPool=[0,9,10,11,12,13,14,15,16].filter(m=>m!==owner)
+ const types=[1,2,3,4,6,8].filter(m=>m!==owner)
+ types.push(frogPool[drawRandom(frogPool.length)])
+ if(types.length<7)types.push(5)
+ if(twin){
+   for(const m of [5,7,...frogPool])if(m!==owner&&!types.includes(m)&&types.length<9)types.push(m)
+ }
+ // A palette permutation preserves all tested links while varying the models.
+ for(let i=types.length-1;i>0;i--){
+   const j=drawRandom(i+1)
+   ;[types[i],types[j]]=[types[j],types[i]]
+ }
+ function deal(){
+   const deck=Array.from({length:bays.filter(Boolean).length/2},(_,i)=>types[i%types.length])
+   const draw=()=>deck.splice(roll(deck.length),1)[0]
+   cells.fill(null)
+   if(!ring&&!dining)cells[start]=cells[start+(roll(2)?1:-1)]=draw()
+   if(twin){
+     for(const row of [4,10]){
+       const i=row*cols+7
+       if(bays[i]&&bays[i+1])cells[i]=cells[i+1]=draw()
+     }
+   }else if(ring){
+     // Pairs straddle the seams, including one on the way to the exit.
+     for(const base of [width,(height-2)*width]){
+       for(const edge of [width/2-4,width/2+4])cells[orient(base+edge-1)]=cells[orient(base+edge)]=draw()
+     }
+   }
+   if(dining){
+     for(const i of [0,cols-1,2*cols,3*cols-1])cells[i]=cells[i+cols]=draw()
+   }
+   const rest=deck.flatMap(m=>[m,m])
+   for(const i of order)if(bays[i]&&cells[i]==null)cells[i]=rest.splice(roll(rest.length),1)[0]
+ }
+ deal()
+ return {hard,obstacles,closed,variant,dx,dy,twin,ring,zone,cols,rows,bays,depth,wing,types,dining,cells,start,exit,link,pair,shuffle,reachable,blockers,hint}
+}
+function multiplier(combo){
+ return combo>=10?3:combo>=8?2.5:combo>=5?2:combo>=3?1.5:combo>=2?1.2:1
+}
+
+// Layouts replayed with pair() until the first reachable route.
+// Dorm 12–16, dining 17–22, ring 24–32, twin 38–48. Recheck after solver changes.
+const routeSeeds={
+ "16x16":[831056492, 260931841, 3929271828, 465361024, 3119796785, 874219390, 656450447, 2135715697, 1509088388, 3741326023, 3375630555, 481844402, 1939528203, 320578117, 2165538835, 1116713400, 613287549, 4281627536, 2641096001, 1000564466, 3655000227, 2458248267, 817716732, 3859429410, 3493733942, 621529238, 825958421, 1269737996, 2044291830, 3114698714, 38064827, 3340709346, 2175734977, 2584593343, 578366340, 339015948, 2627756241, 4028937384, 747874314, 2205558115, 565026580, 4233366567, 4276529465, 2840427113, 1608753944, 1425906210, 2439810436, 1243058476, 3337565728, 1514186459, 4168622220, 1296417516, 2366824400, 486942473, 2571253583, 2170636906, 1544009597, 1382743312, 960545186, 3636562396, 1369403552, 2827087353, 2813747593, 990368324],
+
+ "10x5":[3689921436, 2049389901, 1422762592, 2436666818, 2345242951, 4133701011, 3415649835, 1923044825, 2070971350, 3084875576, 2275400533, 395518606, 2423327058, 1944626274, 3972434726, 839298181, 2684258899, 1339580414, 3332467657, 1065308813, 4163524149, 3206122581, 938963737, 699613345, 368839086, 129488694, 1826522887, 3375630555, 2749003246, 925623977, 1700177811, 890702768, 285656908, 3235945719, 3623222636, 3771149161, 2004272550, 2391549467, 4236510185, 476746331, 2413130916, 1843006265, 2526136232, 1272881614, 3927317375, 1033531222, 3835893508, 1477310797, 1625237322, 2639141548, 371982704, 1442389588, 3618124565, 2660722997, 2421372605, 3435276831, 4209830665, 3731129881, 119292552, 415145602, 4287914772, 4105067038, 2612462028, 3056241603],
+ "5x10":[2563011894, 56502658, 443779575, 3006791469, 4168622220, 3450571044, 3837847961, 944061808, 78084107, 1866542167, 2253819084, 2014468692, 1775118300, 3802926752, 2845525184, 3232802101, 4007355935, 2754101317, 3915932068, 4063858593, 2958530500, 2331903191, 2092552799, 3493733942, 3015033158, 747874314, 2536332374, 656450447, 177749663, 1487506939, 234252321, 2649337690, 2318563431, 734534554, 3388970315, 4163524149, 403760295, 2818845664, 938963737, 1234816787, 1382743312, 3410551764, 4185105598, 425341744, 3614980947, 1735099020, 2509652854, 3284206688, 2418228987, 777697452, 3432133213, 1939528203, 834200110, 1848104336, 2862008562, 594849718, 1756680469, 1038629293, 1425906210, 2348386569, 3122940403, 3658143845, 2017612310, 3806070370],
+ "14x9":[500282233, 1665256602, 2020755928, 288800526, 2542619610, 1915992301, 501471398, 2607363957, 770644928, 1152823774, 2131806791, 3127273186, 1543244309, 968021587, 4039557403, 1611132274, 1906985324, 1084170521, 3085299453, 3502399508, 2418652864, 1181881624, 3505543126, 2029421494, 918995330, 3729599305, 3272479970, 2183635255, 2057290179, 2100453077, 4193005876, 694173863, 363399604, 1307461412, 3069239952, 288459115, 2106740313, 762061828, 2763190760, 3511065074, 103656928, 3519306763, 3239937091, 1916840055, 1733992321, 3818303431, 2756138236, 2568192431, 1075587421, 3724925111, 704793882, 1718698108, 199413578, 2356710724, 3905818392, 3561704373, 4174991922, 2233509266, 2481101347, 3516587022, 2658851010, 1061482373, 90741045, 20898627],
+ "10x13":[591706100, 3084875576, 1487506939, 2466489956, 4254948016, 3227704030, 3523557080, 3284206688, 3953996895, 2504554783, 406903913, 2787068073, 3230847648, 302140286, 2534377921, 1816326745, 3421937071, 140874001, 3295591995, 958590733, 501471398, 853827106, 3804115917, 1319188130, 87514961, 109096410, 2497502259, 3567909143, 3315218991, 2801596998, 2239714036, 825193133, 1360396575, 1177548841, 354734038, 319812829, 1150869321, 728671195, 1172450770, 2630134571, 1046105694, 4109399821, 4257326346, 3117077044, 1680974692, 1054347383, 3856709669, 2498691424, 3146900182, 1205417526, 2967196066, 1713941448, 764781569, 2792590021, 1299985011, 1560916852, 1491074434, 1033955099, 2878915817, 2900497266, 3731553758, 2612885905, 1424375634, 3212833694],
+ "16x14":[2654435761, 1401181143, 4055616904, 1161830751, 3964193037, 2084311110, 887559150, 3302644519, 1662112984, 2197316426, 3211220652, 944061808, 909140599, 2458248267, 1352920174, 2366824400, 2571253583, 1317998965, 1613852015, 3402310075, 4176863909, 2684258899, 2832185424, 2205558115, 1966207723, 3367388866, 3754665783, 3036614607, 2557913823, 3093117265, 3867671099, 3388970315, 1121811471, 2522992614, 2910269531, 1030387604, 2431568747, 2340144880, 1086890262, 1622093704, 2396647538, 129488694, 3797828681, 4093681731, 185991352, 1495748628, 3671483605, 1939528203, 446923193, 2474731645, 3636562396, 2531234303, 2918511220, 3305788137, 2679160828, 1425906210, 799278901, 3840991579, 1573832735, 947205426, 81227725, 4136844629, 229154250, 3897494237],
+ "14x16":[387276917, 3189639203, 922480359, 3006791469, 1366259934, 500282233, 1514186459, 1570689117, 78084107, 465361024, 2253819084, 1387841383, 761214074, 1296417516, 1592270566, 2606174792, 2902027842, 1022145915, 395518606, 2479829716, 747874314, 508523922, 656450447, 1043727364, 1191653889, 3515315391, 3036614607, 3423891524, 917382288, 51404587, 3093117265, 1452585730, 3388970315, 2522992614, 2910269531, 3297546448, 1657014913, 551686820, 812618661, 2840427113, 2988353638, 3284206688, 925623977, 3967336655, 446923193, 2862008562, 355499326, 2383307778, 651352376, 3693065054, 799278901, 3453714662, 3840991579, 559928509, 947205426, 3510217320, 2404889227, 3418793453, 1778261918, 137730383, 3566719978, 3714646503, 2461391885, 4249849945],
+}
+if(typeof module!=='undefined')module.exports={parking,routeSeeds,multiplier}

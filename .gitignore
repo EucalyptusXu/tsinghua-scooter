@@ -1,0 +1,14 @@
+*.sqlite*
+*.db*
+.env*
+*.pem
+.openai/
+node_modules/
+dist/
+sites/
+scratch/
+work/
+library-files/
+generated_images/
+shared/
+__pycache__/
