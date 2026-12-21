@@ -21,9 +21,10 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
  const size=cols*rows, cells=Array(size).fill(null)
  // Three sides of the hall. Trim the two outer corners of the forecourt.
  const twin=ring&&!six
+ const dense=twin&&cols===18&&rows===21
  const hard=twin?rows===18:six?size===288:dining?size>130:size===72
- const north=hard?4:3
- const depth=twin?north+9:ring?rows/2+4:dining?(cols===14?3:4):0
+ const north=hard||dense?4:3
+ const depth=twin?north+(dense?12:9):ring?rows/2+4:dining?(cols===14?3:4):0
  const wing=twin?2:ring?cols/2-4:cols===14?3:2
  const bays=cells.map((_,i)=>{
    const x=Math.min(i%cols,cols-1-i%cols),y=Math.floor(i/cols)
@@ -33,7 +34,8 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
      (y<rows-2||x>=(cols===14?1:2)+(y===rows-1?(cols===12?2:1):0)))
  })
  // The first two coordinates are the inner start and the outer exit.
- const routes=hard?[[212,11,0,-1],[59,276,0,1],[135,159,-1,0],[136,128,1,0]]:[[196,11,0,-1],[43,244,0,1],[119,143,-1,0],[120,112,1,0]]
+ // Start at a wing and cross the site to the opposite plaza.
+ const routes=dense?[[293,12,0,-1],[66,365,0,1],[300,5,0,-1],[59,372,0,1]]:hard?[[212,11,0,-1],[59,276,0,1],[135,159,-1,0],[136,128,1,0]]:[[196,11,0,-1],[43,244,0,1],[119,143,-1,0],[120,112,1,0]]
  const variant=twin?roll(routes.length):0
  const [entry,goal,dx,dy]=routes[variant]
  const sourceStart=six?(height/2+4)*width+width/2-1:twin?entry:dining&&hard?depth*cols+(roll(2)?wing:cols-1-wing):ring||dining ? depth*cols+cols/2-1 : hard?(roll(2)?1:cols-2):cols===10 ? [2,3,6,7][roll(4)] : 2
@@ -46,7 +48,7 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
    bays.forEach((valid,i)=>{
      if(!valid||i===start||i===exit)return
      const x=i%cols,y=Math.floor(i/cols)
-     bands[y<north?0:y>=depth?1:x<2?2:x>13?3:4].push(i)
+     bands[y<north?0:y>=depth?1:x<2?2:x>=cols-wing?3:4].push(i)
    })
    for(const [j,band] of bands.entries()){
      for(let k=0;k<[3,3,2,1,1][j];k++){
@@ -103,7 +105,7 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
  // All incoming edges to a bay have the same cost. Process empty bays
  // in the current layer, parked bikes in the next layer.
  const edges=cells.map((_,i)=>neighbors(i).filter(v=>v>=0))
- function blockers(){
+ function blockers(lane){
    let layer=[start],cost=Number(cells[start]!=null)
    const seen=new Uint8Array(size)
    seen[start]=1
@@ -112,6 +114,8 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
      for(const u of layer){
        if(u===exit)return cost
        for(const v of edges[u])if(!closed.has(v)&&!seen[v]){
+         // Price each option independently by restricting the crossing between plazas.
+         if(lane!=null&&v>=north*cols&&v<depth*cols&&zone(v)!==lane)continue
          seen[v]=1
          if(cells[v]==null)layer.push(v)
          else next.push(v)
@@ -221,8 +225,8 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
    cells.fill(null)
    if(!ring&&!dining)cells[start]=cells[start+(roll(2)?1:-1)]=draw()
    if(twin){
-     for(const row of [4,10]){
-       const i=row*cols+7
+     for(const row of dense?[5,12]:[4,10]){
+       const i=row*cols+cols/2-1
        if(bays[i]&&bays[i+1])cells[i]=cells[i+1]=draw()
      }
    }else if(ring){
@@ -238,7 +242,7 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
    for(const i of order)if(bays[i]&&cells[i]==null)cells[i]=rest.splice(roll(rest.length),1)[0]
  }
  deal()
- return {hard,obstacles,closed,variant,dx,dy,twin,ring,zone,cols,rows,bays,depth,wing,types,dining,cells,start,exit,link,pair,shuffle,reachable,blockers,hint}
+ return {dense,hard,obstacles,closed,variant,dx,dy,twin,ring,zone,cols,rows,bays,depth,wing,types,dining,cells,start,exit,link,pair,shuffle,reachable,blockers,hint}
 }
 function multiplier(combo){
  return combo>=10?3:combo>=8?2.5:combo>=5?2:combo>=3?1.5:combo>=2?1.2:1
@@ -247,6 +251,7 @@ function multiplier(combo){
 // Layouts replayed with pair() until the first reachable route.
 // Dorm 12–16, dining 17–22, ring 24–32, twin 38–48. Recheck after solver changes.
 const routeSeeds={
+ "18x21":[3302644519,852637941,226010632,2902027842,2923609291,2296981982,3536896840,2326805120,3157861612,2792166144,3609882876,2356628258,1547153215,132632312,4266333323,4026982931,3041712678,373937157,1409422832,2240479324,599947789,2444908507,3719744574,1452585730,199331112,3114698714,2305223671,869121319,1700177811,2714082037,890702768,1904606994,1366259934,2380164160,3846089650,565026580,1396083072,2853766873,586608029,2614416481,3649902156,2030952070,2235381253,3475296111,1834764576,3074679434,2469633574,2674062757,2140813768,2528090685,4007355935,3380728626,1113569782,3789586992,3001693398,3388970315,1748438780,1143392920,3192782821,3658143845,3053097985,603091407,2004272550,363741015],
  "16x16":[831056492, 260931841, 3929271828, 465361024, 3119796785, 874219390, 656450447, 2135715697, 1509088388, 3741326023, 3375630555, 481844402, 1939528203, 320578117, 2165538835, 1116713400, 613287549, 4281627536, 2641096001, 1000564466, 3655000227, 2458248267, 817716732, 3859429410, 3493733942, 621529238, 825958421, 1269737996, 2044291830, 3114698714, 38064827, 3340709346, 2175734977, 2584593343, 578366340, 339015948, 2627756241, 4028937384, 747874314, 2205558115, 565026580, 4233366567, 4276529465, 2840427113, 1608753944, 1425906210, 2439810436, 1243058476, 3337565728, 1514186459, 4168622220, 1296417516, 2366824400, 486942473, 2571253583, 2170636906, 1544009597, 1382743312, 960545186, 3636562396, 1369403552, 2827087353, 2813747593, 990368324],
 
  "10x5":[3689921436, 2049389901, 1422762592, 2436666818, 2345242951, 4133701011, 3415649835, 1923044825, 2070971350, 3084875576, 2275400533, 395518606, 2423327058, 1944626274, 3972434726, 839298181, 2684258899, 1339580414, 3332467657, 1065308813, 4163524149, 3206122581, 938963737, 699613345, 368839086, 129488694, 1826522887, 3375630555, 2749003246, 925623977, 1700177811, 890702768, 285656908, 3235945719, 3623222636, 3771149161, 2004272550, 2391549467, 4236510185, 476746331, 2413130916, 1843006265, 2526136232, 1272881614, 3927317375, 1033531222, 3835893508, 1477310797, 1625237322, 2639141548, 371982704, 1442389588, 3618124565, 2660722997, 2421372605, 3435276831, 4209830665, 3731129881, 119292552, 415145602, 4287914772, 4105067038, 2612462028, 3056241603],

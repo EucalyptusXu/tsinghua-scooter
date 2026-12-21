@@ -275,3 +275,15 @@ dialog .line{margin-top:12px}
 .hard:not(.ring) #mine.fromRight:not(.depart) .student{left:66%}
 .hard:not(.ring) #mine.fromRight b{left:auto;right:98%;transform:none;top:23%}
 .hard.meal:not(.ring) .tall #mine:not(.fromRight) b{left:98%;transform:none;top:23%}
+/* Fill the empty margins in the vehicle art without changing tile hit boxes. */
+#tiles .tile svg{scale:1.1}
+#tiles .tile:nth-child(n) svg{left:0;top:0}
+#tiles .tile:is(.chosen,.clue) svg{transform:scale(1.05)}
+@media(hover:hover){#tiles .tile:hover svg{scale:1.15}}
+.dense .tower{top:calc(4*var(--unit));width:calc(6*var(--pitch));height:calc(12*var(--unit))}
+.dense #mine[data-door] b{padding:4px 7px;font-size:11px}
+.dense #mine #rescue{display:block;font-variant-numeric:tabular-nums}
+@media(max-height:540px) and (min-width:490px){
+ .dense:has(#rushMeter) aside{top:auto;bottom:1.5%}
+ .dense #mine[data-door] b{font-size:10px}
+}

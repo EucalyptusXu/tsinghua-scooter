@@ -78,7 +78,7 @@ with sync_playwright() as p:
  }"""))
  for n in range(1,5):
   print('exit',n,ev("""n=>{
-   difficult=false;start(n)
+   difficult=false;start(n);parade=true; // Isolate road protection from the discovery dialog.
    for(let j=0;j<110&&!road;j++){chainAt=-Infinity;playPair()}
    ensure(road,'open');const opened=playClock()
    at(opened+9999);ensure(road&&!crowd.wave,'safe')

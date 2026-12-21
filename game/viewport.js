@@ -5,7 +5,7 @@ function resizeBoard(value,anchor){
  const w=v.clientWidth,h=v.clientHeight
  const tall=lot.twin?w<h:rows>cols
  const old=zoom
- zoom=Math.min(lot.twin?3.4:2.6,Math.max(1,value))
+ zoom=Math.min(lot.dense?5:lot.twin?3.4:2.6,Math.max(1,value))
  if(anchor){
    dragX=anchor.x-(anchor.x-dragX)*zoom/old
    dragY=anchor.y-(anchor.y-dragY)*zoom/old
@@ -15,11 +15,16 @@ function resizeBoard(value,anchor){
  let pitch=lot.ring?Math.min(width*(tall ? 0.96 : 0.82)/cols,height*.085):lot.dining?Math.min(width*(tall?0.096:0.060),height*0.108):Math.min(width*(tall ? 0.18 : 0.071),height*.134)
  if(lot.hard&&!lot.ring)pitch=Math.min(pitch,width*(tall ? .96 : .84)/cols)
  const sideGate=lot.ring&&lot.destination[1]>0&&lot.destination[1]<rows
- const top=lot.ring?Math.max(h*.125,w<=600?106:82):0
- const bottom=lot.ring?Math.max(h*.16,w<=600?104:80):0
+ const compact=lot.dense&&h<=540&&w>=490
+ const top=compact?76:lot.ring?Math.max(h*.125,w<=600?106:82):0
+ const bottom=compact?68:lot.ring?Math.max(h*.16,w<=600?104:80):0
  if(sideGate)pitch=Math.min(pitch,(width-30*zoom)/ (cols+1))
  let unit=lot.ring?(h-top-bottom)*zoom/rows:lot.dining?height*(tall?Math.min(.056,(Math.min(.865,1-88/h)-78/h)/13):0.082):height*(tall ? 0.058 : 0.095)
  if(lot.hard&&!lot.ring)unit*=lot.dining?(tall?13:9)/rows:(tall?10:5)/rows
+ // Reduce surplus space on the longer axis without shrinking the bikes.
+ if(pitch>unit)pitch=unit+(pitch-unit)*.6
+ if(lot.ring&&pitch>unit*1.65)pitch=unit*1.65
+ if(lot.ring&&unit>pitch)unit=pitch+(unit-pitch)*.65
  const center=lot.ring ? 0.5+(top-bottom)/(2*h):lot.dining?(tall ? Math.min(.865,1-88/h)-rows*.5*unit/height : 0.50):tall ? 0.542 : 0.608
  const bx=(width-w)/2,by=(height-h)/2
  dragX=Math.max(-bx,Math.min(bx,dragX))

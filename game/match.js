@@ -16,12 +16,12 @@ function start(stage=level,match=null,moon=false){
  const dining=level===2,ring=level>=3,twin=level===4
  closeBox();session++
  const vertical=innerHeight>innerWidth*1.15
- lot=round?round.engine.lot:difficult?hardParking(level,vertical,car[0],level===3?nextGate():undefined):twin?parking(16,16,car[0],false,true):ring?parking(vertical?14:16,vertical?16:14,car[0],false,true,undefined,nextGate()):dining?parking(vertical?10:14,vertical?13:9,car[0],true):parking(vertical?5:10,vertical?10:5,car[0])
+ lot=round?round.engine.lot:difficult?hardParking(level,vertical,car[0],level===3?nextGate():undefined):twin?parking(18,21,car[0],false,true):ring?parking(vertical?14:16,vertical?16:14,car[0],false,true,undefined,nextGate()):dining?parking(vertical?10:14,vertical?13:9,car[0],true):parking(vertical?5:10,vertical?10:5,car[0])
  score=combo=best=pairs=0;chainAt=-Infinity;selected=null;used=[0,0,0,0];badgeEnd=0;targeting=false;road=null
  prepareSecrets()
  const {rows,cols,start,exit}=lot
  const duration=night?150:(lot.hard?hardLevels:normalLevels)[level][1]
- main.innerHTML=`<section class="play match ${lot.hard?'hard':''} ${twin?'meal ring twin':ring?'meal ring':dining?'meal':''}">
+ main.innerHTML=`<section class="play match ${lot.dense?'dense':''} ${lot.hard?'hard':''} ${twin?'meal ring twin':ring?'meal ring':dining?'meal':''}">
  <header><div class="scoreboard"><b class="place">${stages[level]}</b><div class="points"><span id="points"></span> 分</div></div>
  <div id="time">${String(Math.floor(duration/60)).padStart(2,'0')}:${String(duration%60).padStart(2,'0')}</div><button aria-label="暂停" onclick="pause()">${icon('pause')}</button><button aria-label="音效" onclick="sound=!sound;this.innerHTML=icon(sound?'on':'off');ping()">${icon(sound?'on':'off')}</button></header>
  <div id="view"><div id="field" style="--cols:${cols};--rows:${rows}">
@@ -90,7 +90,7 @@ function update(){
  if(lot.twin&&!round)roadChanged(before)
  if(lot.ring){if(road&&!lot.twin)resetMove();drawMini()}
  $('#leave').hidden=!road
- $('#rescue').textContent=road?'✓ 出口已通':'最少挡 '+lot.blockers()+' 辆'
+ $('#rescue').textContent=road?'✓ 出口已通':lot.dense?laneSummary():'最少挡 '+lot.blockers()+' 辆'
  $('#rescue').classList.toggle('ready',!!road)
  $('#exit').classList.toggle('ready',!!road)
  const route=road?[lot.origin.map(n=>100*n),...road.map(xy),lot.destination.map(n=>100*n)]:[]
@@ -196,7 +196,7 @@ function pause(){
    $('.tools').innerHTML=normalTools
  }
  mode='pause';paused=performance.now()
- show(`<h2>${lot.hard?"困难 · ":""}暂停中</h2>${demoted?"已转普通模式，本局不计排名。":""}<p>同款车沿空格横竖连线，最多拐两次。<br>出路可以任意转弯。路通后点「${night?"骑车回寝":"开出去上课"}」<br>${night?"消除亮灯区的同款车，点亮相邻车位。":level>1?"保护 10 秒，之后可能再堵。到时须有路才能离场。":"或继续冲分，时间到会自动出发。"}</p>
+ show(`<h2>${lot.hard?"困难 · ":""}暂停中</h2>${demoted?"已转普通模式，本局不计排名。":""}<p>同款车沿空格横竖连线，最多拐两次。<br>出路可以任意转弯。${lot.dense?"<br>西、中、东分别是西侧、楼间和东侧路线。数字表示各路线最少还挡几辆车，封表示暂时不通。<br>":""}路通后点「${night?"骑车回寝":"开出去上课"}」<br>${night?"消除亮灯区的同款车，点亮相邻车位。":level>1?"保护 10 秒，之后可能再堵。到时须有路才能离场。":"或继续冲分，时间到会自动出发。"}</p>
  <div class="line"><button onclick="home()">回首页</button><button class="gold" onclick="resume()">继续游戏</button></div>`)
 }
 function resume(){

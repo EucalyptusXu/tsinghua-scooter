@@ -11,7 +11,7 @@ with sync_playwright() as p:
     page.on("response", lambda r: errors.append(r.url) if r.status >= 400 else None)
     page.goto("http://localhost:3000/?level=4")
     ev = page.evaluate
-    for stage, count in enumerate([50, 96, 160, 156], 1):
+    for stage, count in enumerate([50, 96, 160, 224], 1):
         page.locator("main .gold").tap()
         page.select_option("select", str(stage))
         page.locator("main .gold").tap()

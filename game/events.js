@@ -14,22 +14,25 @@ function obstacleHTML(i){
  const kind=lot.closed.has(i)?challenge.closure.kind:lot.obstacles.get(i)
  return `<div class="outside barrier ${kind>4?'temporary':''}" title="${streets[kind]}"><svg viewBox="0 0 48 48" role="img" aria-label="${streets[kind]}">${symbols[kind]}</svg></div>`
 }
+function laneSummary(){
+ return ['西门','楼间','东门'].map((zone,i)=>'西中东'[i]+(lot.blockers(zone)??'封')).join(' · ')
+}
 function setupChallenge(){
  const {start,exit,dx,dy,variant}=lot
- const end=[[0,-1],[0,1],[1,0],[-1,0]][variant]
- const point=(i,x,y)=>[i%16+.5+x,Math.floor(i/16)+.5+y]
+ const end=lot.dense?[0,dy]:[[0,-1],[0,1],[1,0],[-1,0]][variant]
+ const point=(i,x,y)=>[i%lot.cols+.5+x,Math.floor(i/lot.cols)+.5+y]
  lot.origin=point(start,dx,dy)
  lot.destination=point(exit,...end)
  for(const [node,p] of [[$('#mine'),lot.origin],[$('#exit'),lot.destination]]){
-   node.style.left=p[0]*6.25+'%';node.style.top=p[1]*100/lot.rows+'%'
+   node.style.left=p[0]*100/lot.cols+'%';node.style.top=p[1]*100/lot.rows+'%'
  }
- $('#mine').dataset.door=['南门','北门','东门','西门'][variant]
- if(variant>=2)$('#exit').classList.add('sideExit')
- $('#exit span').textContent=['↑','↓','→','←'][variant]
+ $('#mine').dataset.door=lot.dense?(dy<0?'南门':'北门'):['南门','北门','东门','西门'][variant]
+ if(!lot.dense&&variant>=2)$('#exit').classList.add('sideExit')
+ $('#exit span').textContent=lot.dense?(dy<0?'↑':'↓'):['↑','↓','→','←'][variant]
  $('.match').insertAdjacentHTML('beforeend','<div id="signal" role="status"></div>')
  $('#percent').setAttribute('aria-label','一键全景')
  $('#percent').title='一键全景'
- challenge={intro:['西翼出发 · 东北出口','东翼出发 · 西南出口','楼间出发 · 东侧出口','楼间出发 · 西侧出口'][variant],safe:0,next:4500,queue:[],warning:null,closure:null,frog:false}
+ challenge={intro:lot.dense?((dy<0?'向北':'向南')+'出发 · 西 / 中 / 东显示各路挡车数'):['西翼出发 · 东北出口','东翼出发 · 西南出口','楼间出发 · 东侧出口','楼间出发 · 西侧出口'][variant],safe:0,next:4500,queue:[],warning:null,closure:null,frog:false}
 }
 function centerMap(x,y,factor){
  resizeBoard(factor)

@@ -1,5 +1,5 @@
 let difficult=new URLSearchParams(location.search).get('difficulty')==='hard'
-const normalLevels=[null,[50,90],[96,120],[160,180],[156,210]]
+const normalLevels=[null,[50,90],[96,120],[160,180],[224,210]]
 const hardLevels=[null,[72,70],[124,95],[224,140],[188,165]]
 function chooseDifficulty(on){
  difficult=on
