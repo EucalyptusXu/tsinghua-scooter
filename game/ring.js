@@ -79,6 +79,7 @@ function moveTick(clock){
    node.innerHTML=student(1+rand(2))+bike([cells[from],0])
    $('#board').append(node)
    moving={from,to,node,time:clock}
+   frogReact('move',clock)
    message((lot.twin?lot.zone(from).replace('门','侧'):lot.zone(from))+'有同学在挪车',1900)
    drawMini()
  }

@@ -207,6 +207,7 @@ function afterMatch(model,a,b){
      }
      removed++
    }
+   frogReact('parade')
    broadcast('发现黄色生物！奶蛙出逃 · 带走 '+removed+' 对车',playClock(),'arrival',4200)
  }
  $('.match').insertAdjacentHTML('beforeend',`<div class="parade" aria-hidden="true">${runner(1)}<div>${runner(2)}${runner(1)}${bike([15])}${runner(3)}</div></div>`)
@@ -262,6 +263,7 @@ function midnight(t){
  if(t<nextVisitor||road)return
  nextVisitor=t+9000+rand(5000)
  const kind=rand(3)
+ frogReact(['lamp','rider','cat'][kind],t)
  $('#board').insertAdjacentHTML('beforeend',`<div class="visitor" style="top:${rand(70)+10}%">${kind===0?milk('lamp'):kind===1?bike([2]):'🐈'}</div>`)
  const el=$('.visitor')
  el.animate([{left:'-12%',opacity:0},{opacity:1,offset:.25},{opacity:1,offset:.75},{left:'108%',opacity:0}],{duration:4800}).onfinish=()=>el.remove()

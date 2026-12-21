@@ -78,6 +78,7 @@ function temporaryBlock(kind,clock){
    challenge.closure={kind,i,end:clock+10000}
    cell(i).outerHTML=obstacleHTML(i)
    update()
+   frogReact(kind===5?'truck':'works',clock)
    return
  }
 }

@@ -44,7 +44,8 @@ function start(stage=level,match=null,moon=false){
  ${ring?'<button id="locate" onclick="focusCar()" aria-label="放大并定位我的车">⊕ 定位我的车<span></span></button>':''}
  <button id="leave" class="gold" hidden onclick="leaveForClass()">${['','开出去上课','回去午睡','骑去李兆基','骑车回寝'][level]} →</button>
  <div class="magnify"><button aria-label="缩小" onclick="resizeBoard(zoom/1.25)">−</button><button onclick="resizeBoard(1)" id="percent">100%</button><button aria-label="放大" onclick="resizeBoard(zoom*1.25)">＋</button></div></footer></section>`
- if(lot.hard&&!ring&&start%cols>=cols/2)$('#mine').classList.add('fromRight')
+ resetSpeech()
+ if(!ring&&start%cols>=cols/2)$('#mine').classList.add('fromRight')
  if(twin)setupChallenge()
  else if(level===3)placeGates()
  else{
@@ -53,7 +54,9 @@ function start(stage=level,match=null,moon=false){
  }
  if(night)nightSetup()
  else initCrowd()
- mode='play';soundtrack.scene('play');campus();bindMap();paint();update()
+ mode='play';soundtrack.scene('play');campus();bindMap();paint()
+ until=startAt+duration*1000
+ update()
  if(level===1&&!night&&book().missing)hideFrog()
  resetTraffic();resetMove()
  if(ring&&(portraitMap()||lot.layered&&innerHeight>=480))$('#percent').title="全景 · 点小地图放大分区"
@@ -118,25 +121,6 @@ function message(text,ms=1700){
  notice=setTimeout(()=>{if($('#message'))$('#message').textContent=''},ms)
 }
 function xy(i){return [(i%lot.cols+.5)*100,(Math.floor(i/lot.cols)+.5)*100]}
-// Speech follows the gameplay clock, including pauses, shops and discoveries.
-const frogLines=[
- ['月亮也没睡呀。','嘘，别吵醒室友。','天快亮啦！','快回寝！'],
- ['全校的车都在这？','我就眯了五分钟…','铃要响了！','早八快迟到了！'],
- ['都来抢鸡腿啦？','还能睡半小时吗？','午休快没啦！','午觉泡汤啦！'],
- ['车都绕楼一圈了！','谁把我夹中间了？','组会要开始了！','组长又催啦！'],
- ['两栋楼，没条缝？','要不咱俩飞过去？','室友催我啦！','快！我要睡了！']
-]
-function frogTalk(now=performance.now()){
- const left=until-now
- const phase=left<=10000?3:left<=25000?2:left<=(until-startAt)/2?1:0
- const line=road?(night?'回寝喽！':'路通啦，走！'):lot.detour||frogLines[night?0:level][phase]
- const bubble=$('#rescue')
- if(bubble.textContent!==line){
-   bubble.textContent=line
-   if(lot.ring)$('#locate span').textContent=line
- }
- bubble.classList.toggle('ready',!!road)
-}
 function update(){
  tourDelta()
  if(level===1)tuckFrog()
@@ -151,6 +135,7 @@ function update(){
  $('#leave').hidden=!road
  if(lot.ring)$('#locate').hidden=!!road
  lot.detour=closedLane()
+ if(before&&!road)frogReact('jam')
  frogTalk()
  $('#exit').classList.toggle('ready',!!road)
  const route=road?[lot.origin.map(n=>100*n),...road.map(xy),lot.destination.map(n=>100*n)]:[]

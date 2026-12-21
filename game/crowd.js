@@ -156,9 +156,11 @@ function comboTraffic(t){
  if(c.warning)broadcast('危机解除 · 继续加油！',t,'news',1450)
  warningOff()
  if(combo===5){
+   frogReact('streak',t)
    c.freeze=t+5000;broadcast('5 连击 · 拥堵暂停 5 秒',t)
  }else if(combo===10){
    const seconds=lot.dense?8:10
+   frogReact('immune',t)
    c.immune=t+seconds*1000;divertWave(t);broadcast('10 连击 · 人潮免疫 '+seconds+' 秒',t)
  }else if(combo===8||combo===15){
    const count=combo===8?1:lot.dense?2:3
@@ -190,6 +192,7 @@ function launchWave(t){
  }
  c.base=t;warningOff()
  c.count++;c.rest=t+c.cool
+ frogReact('rush',t)
  if(!ids.length){
    broadcast(rushCalls[level]+' · 步行入场',t,'arrival',2800)
    return
@@ -245,7 +248,10 @@ function animateRush(t){
    }
    if(w.groups.every(g=>g.finished)){
      c.wave=null
-     if(w.regular)message(w.parked?['','我刚腾的啊！','今天食堂免费吗？','又来赶课了？','这儿也能停？'][level]:'还好，骑走了！')
+     if(w.regular){
+       if(w.parked)frogReact('arrival',t)
+       else message('还好，骑走了！')
+     }
      else broadcast('人潮散去 · '+w.parked+' 辆车停入',t,'news',1550)
    }
  }
@@ -352,7 +358,7 @@ function layerTick(t){
      if(lot.pair(true)){
        if(trace){logTour('swap',a,b);for(const i of [a,b])trace.cells[i]=lot.cells[i]}
        for(const i of [a,b])cell(i).outerHTML=tileHTML(lot.cells[i],i)
-       message('阿姨顺手理了理这排车');update();return
+       update();frogReact('swap',t);return
      }
      swap()
    }
@@ -371,5 +377,5 @@ function layerTick(t){
  if(a==null)return
  const b=ids.find(i=>i!==a&&lot.cells[i]===lot.cells[a])
  for(const i of [a,b])actor(i,lot.cells[i],t,0).phase='return'
- rideAway([a,b]);recover();update();message('好人一生平安！')
+ rideAway([a,b]);recover();update();frogReact('leave',t)
 }

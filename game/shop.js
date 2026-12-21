@@ -110,6 +110,7 @@ function activate(i){
  }else if(i===1){
    badgeEnd=performance.now()-startAt+30000
    protectParking(playClock())
+   frogReact('permit')
    $('#permit').hidden=false
    message('名牌亮了，30 秒内没人来停车！',2300)
  }else{

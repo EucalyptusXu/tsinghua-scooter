@@ -60,7 +60,7 @@ function beginTrip(clock){
  })
  trip={ids,model,inward,riders,time:clock}
  arriving=!inward
- if(!inward)changeBays(ids,null)
+ if(!inward){changeBays(ids,null);frogReact('leave',clock)}
  message(inward?(lot.twin&&challenge.frog?'奶蛙车来啦':lot.twin?'上课前，两位同学来停车':'饭点到了，两位同学来停车'):'两位同学骑车离开了',2000)
 }
 function trafficTick(clock){
@@ -87,7 +87,7 @@ function trafficTick(clock){
    for(const i of ids)lot.cells[i]=model
    const safe=lot.blockers()<=before+1&&(marked.length!==2||lot.link(...marked))
    for(const i of ids)lot.cells[i]=null
-   if(safe)changeBays(ids,model)
+   if(safe){changeBays(ids,model);frogReact('arrival',clock)}
    else message('同学换了个地方停车')
  }
  $('#traffic').replaceChildren()
