@@ -1,6 +1,6 @@
 # 我的车呢？ · 清华园连连看
 
-[直接开始游戏](https://darling-alpaca-f91466.netlify.app/) · [新站恢复存档](https://darling-alpaca-f91466.netlify.app/transfer.html)
+[直接开始游戏](https://tsinghua-mobilecar.netlify.app/) · [新站恢复存档](https://tsinghua-mobilecar.netlify.app/transfer.html)
 
 点击两辆同款车，用最多转两次弯的连线消除。清出从自己的车到出口的路线后，点「开出去上课」。四关均有普通、困难模式。连击可暂时抵御人潮。
 

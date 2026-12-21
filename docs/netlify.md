@@ -2,7 +2,7 @@
 
 ## 当前正式站
 
-[游戏](https://darling-alpaca-f91466.netlify.app/) · [导入本机存档](https://darling-alpaca-f91466.netlify.app/transfer.html)。生产库已完成一次迁移，无需再导入。后续两个站点不互相同步。以下步骤供独立部署参考。
+[游戏](https://tsinghua-mobilecar.netlify.app/) · [导入本机存档](https://tsinghua-mobilecar.netlify.app/transfer.html)。生产库已完成一次迁移，无需再导入。后续两个站点不互相同步。以下步骤供独立部署参考。
 
 ## 首次部署
 
