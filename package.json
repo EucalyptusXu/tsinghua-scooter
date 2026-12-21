@@ -1,7 +1,7 @@
 {
   "name": "tsinghua-scooter",
   "private": true,
-  "version": "3.5.0",
+  "version": "3.5.1",
   "engines": {
     "node": ">=22.13"
   },
@@ -9,6 +9,7 @@
     "migrate": "node tools/import-rank.cjs"
   },
   "dependencies": {
+    "@netlify/database": "^2.0.6",
     "pg": "^8.23.1"
   }
 }

@@ -1,3 +1,4 @@
+import {getConnectionString} from '@netlify/database'
 import pg from 'pg'
 const {Pool}=pg
 let pool,ready
@@ -38,7 +39,7 @@ async function tx(fn){
 }
 async function transaction(fn){
  if(!pool){
-   const connectionString=process.env.DATABASE_URL||process.env.NETLIFY_DB_URL||process.env.NETLIFY_DATABASE_URL
+   const connectionString=process.env.NETLIFY_DB_URL ? getConnectionString() : process.env.DATABASE_URL||process.env.NETLIFY_DATABASE_URL
    if(!connectionString)throw Error('Missing database URL')
    pool=new Pool({connectionString,max:3,connectionTimeoutMillis:4000,idleTimeoutMillis:10000,allowExitOnIdle:true})
    pool.on('error',()=>console.error('Postgres idle connection closed'))
