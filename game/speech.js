@@ -87,10 +87,9 @@ function frogTalk(now=performance.now()){
    line=pool[(slot+session-1)%pool.length]
  }
  const bubble=$('#rescue')
- if(bubble.textContent!==line){
-   bubble.textContent=line
-   if(lot.ring)$('#locate span').textContent=line
-   else $('.scoreboard').dataset.speech=line
+ if(setCopy(bubble,line)){
+   if(lot.ring)setCopy($('#locate span'),line)
+   else $('.scoreboard').dataset.speech=bubble.textContent
  }
  bubble.classList.toggle('ready',!!road)
 }

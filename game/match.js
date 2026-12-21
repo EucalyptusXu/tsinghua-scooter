@@ -67,6 +67,7 @@ function start(stage=level,match=null,moon=false){
    const rect=$('#board').getBoundingClientRect()
    if(Math.min(rect.width/cols,rect.height/rows)<30)focusCar()
  }
+ localize(main)
  startAt=performance.now()
  until=startAt+duration*1000
  frogTalk()
@@ -83,13 +84,14 @@ function tileHTML(m,i){
  const behind=stack.map(id=>`<span class="rear" aria-hidden="true"><img src="fleet/${id}.webp" alt="" draggable="false"></span>`).join('')
  const label=[m,...stack.slice().reverse()].map(id=>models[id][0]).join('，后面是')
  const front=lot.layered?`<span class="front">${bike([m,0])}</span>`:bike([m,0])
- return `<button class="tile${stack.length===2?' stacked triple':stack.length?' stacked':''}" aria-label="${label}" onclick="pick(${i})">${behind}${front}</button>`
+ return `<button class="tile${stack.length===2?' stacked triple':stack.length?' stacked':''}" ${boardLabel(label)} onclick="pick(${i})">${behind}${front}</button>`
 }
 function previewRear(i){
  const panel=$('#rearPreview')
  if(!panel)return
  const queue=i==null?[]:lot.back[i].slice().reverse()
  panel.innerHTML=queue.length?'后排'+queue.map(m=>`<img src="fleet/${m}.webp" alt="${models[m][0]}">`).join('›'):''
+ if(queue.length)localize(panel)
 }
 function removeFront(i,matched=false){
  const el=cell(i)
@@ -117,7 +119,7 @@ function paint(){
 }
 function message(text,ms=1700){
  clearTimeout(notice)
- $('#message').textContent=text
+ setCopy($('#message'),text)
  notice=setTimeout(()=>{if($('#message'))$('#message').textContent=''},ms)
 }
 function xy(i){return [(i%lot.cols+.5)*100,(Math.floor(i/lot.cols)+.5)*100]}
@@ -304,13 +306,13 @@ function tick(){
    $('#time').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')
    $('#time').style.color=left<=10?'#c23541':''
    const ratio=Math.max(0,1-(now-chainAt)/3000)
-   $('#combo').textContent=ratio?combo+' 连击 ×'+multiplier(combo):''
+   setCopy($('#combo'),ratio?combo+' 连击 ×'+multiplier(combo):'')
    $('#combo').style.setProperty('--chain',ratio*100+'%')
    const permit=$('#permit')
    if(!permit.hidden){
      const left=Math.ceil((badgeEnd-now+startAt)/1000)
      permit.hidden=left<=0
-     permit.querySelector('span').textContent=left+' 秒'
+     setCopy(permit.querySelector('span'),left+' 秒')
    }
    dormTick(now-startAt)
    // Only one class-change event may own a parking bay at a time.

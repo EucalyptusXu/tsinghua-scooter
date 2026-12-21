@@ -119,6 +119,7 @@ function poke(btn){
  const [at,line]=reactions.findLast(([at])=>n>=at)
  ping(350+at*6,.09)
  btn.innerHTML=expression(at)+'<span role="status">'+line+'　'+n+'/50</span>'
+ localize(btn)
  btn.classList.toggle('peeking',at>=30)
  if(n===50){
    touches=0
@@ -237,7 +238,9 @@ function lightBoard(){
    const el=cell(i),dark=!lanterns.has(i)
    el.classList.toggle('darkBay',dark)
    el.disabled=dark
-   el.setAttribute('aria-label',dark?'路灯未亮':models[m][0])
+   const label=dark?'路灯未亮':models[m][0]
+   el.dataset.zh=label
+   el.setAttribute('aria-label',language==='en'?english(label):label)
  })
 }
 function nightSetup(){

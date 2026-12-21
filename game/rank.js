@@ -21,12 +21,13 @@ async function rankApi(action,params={}){
 }
 function portrait(i){
  const j=Math.max(0,raceAvatars.indexOf(i))
- return `<span class="face f${raceAvatars[j]}" style="--portrait:url(fleet/${raceAvatars[j]}.webp)" role="img" aria-label="${frogNames[j]}奶蛙"></span>`
+ return `<span class="face f${raceAvatars[j]}" style="--portrait:url(fleet/${raceAvatars[j]}.webp)" role="img" aria-label="${models[raceAvatars[j]][0]}"></span>`
 }
 function rankFrame(content){
  mode='rank';closeBox()
  main.innerHTML=`<section class="rankScreen"><div class="honor">
  <div class="rhead"><button onclick="home()">‹ 首页</button><div class="honorTitle"><h2>清华园风云榜</h2><span>四关总榜</span></div><button onclick="editIdentity()" ${ranking?'':'disabled'}>我的身份</button></div>${content}</div></section>`
+ localize(main)
 }
 let archive=false
 async function board(hard=difficult,k=metric,old=false){
@@ -47,7 +48,7 @@ async function board(hard=difficult,k=metric,old=false){
 }
 function renderRank(){
  const {profile:p,records}=ranking
- const rows=ranking.rows.map(r=>({...r,name:r.name||'骑士 '+r.player,ride:r.ride??0,avatar:r.avatar??0}))
+ const rows=ranking.rows.map(r=>({...r,name:r.name||(language==='en'?'Rider ':'骑士 ')+r.player,ride:r.ride??0,avatar:r.avatar??0}))
  const tabs=['普通','困难'].map((s,i)=>`<button aria-pressed="${!!i===rankHard}" onclick="board(${!!i})">${s}</button>`).join('')
  const mine=rows.findIndex(r=>r.player===p.id)
  const gap=mine>0?Math.abs(rows[mine-1][metric]-rows[mine][metric]):0
@@ -55,10 +56,10 @@ function renderRank(){
  const tie=mine>0&&rows[mine-1][secondary]!==rows[mine][secondary]?'同成绩，按'+categories[secondary]+'排序':'同成绩，先提交者在前'
  const podium=[1,0,2].map(i=>{
    const r=rows[i]
-   return `<div class="stand s${i}">${r?portrait(r.avatar):'<span class="vacant"><img src="fleet/${[0,9,12][i]}.webp" alt=""></span>'}<strong>${r?rankEscape(r.name):'虚位以待'}</strong>
+   return `<div class="stand s${i}">${r?portrait(r.avatar):`<span class="vacant"><img src="fleet/${[0,9,12][i]}.webp" alt=""></span>`}<strong ${r?'translate="no"':''}>${r?rankEscape(r.name):'虚位以待'}</strong>
    <div>${r?displayMetric(metric,r[metric]):'—'}</div><b>${i+1}</b></div>`
  }).join('')
- const list=rows.map((r,i)=>`<div class="rrow ${mine===i?'self':''}"><b>${i+1}</b>${portrait(r.avatar)}<div>${rankEscape(r.name)}${mine===i?' · 我':''}<small>${rankEscape(r.school)} ${rankEscape(r.title)}</small></div><img src="fleet/${r.ride}.webp" alt="${models[r.ride][0]}"><strong>${displayMetric(metric,r[metric])}</strong></div>`).join('')
+ const list=rows.map((r,i)=>`<div class="rrow ${mine===i?'self':''}"><b>${i+1}</b>${portrait(r.avatar)}<div><span translate="no">${rankEscape(r.name)}</span>${mine===i?' · 我':''}<small><span translate="no">${rankEscape(r.school)}</span> ${rankEscape(r.title)}</small></div><img src="fleet/${r.ride}.webp" alt="${models[r.ride][0]}"><strong>${displayMetric(metric,r[metric])}</strong></div>`).join('')
  const record=values=>Object.keys(categories).map(k=>`<span>${categories[k]}<b>${displayMetric(k,values[k])}</b></span>`).join('')
  rankFrame(`<div class="rtabs">${tabs}</div>
  <div class="rtabs medals">${Object.entries(categories).map(([k,name])=>`<button aria-pressed="${metric===k}" onclick="board(rankHard,'${k}',archive)">${name}</button>`).join('')}</div>
@@ -82,7 +83,7 @@ function editIdentity(){
  <label>学院 · 选填<input name="school" maxlength="24" placeholder="可留空" value="${rankEscape(p.school)}"></label></div>
  <div class="faces">${raceAvatars.map((i,j)=>`<label><input type="radio" name="avatar" value="${i}" ${(p.avatar??0)===i?'checked':''}>${portrait(i)}${frogNames[j]}</label>`).join('')}</div>
  <div class="fields"><label>个人座驾<select name="ride" onchange="this.nextElementSibling.src='fleet/'+this.value+'.webp'">${[...raceAvatars,1,2,3,4].map(i=>`<option value="${i}" ${ride===i?'selected':''}>${models[i][0]}</option>`).join('')}</select><img src="fleet/${ride}.webp" alt=""></label>
- <label>荣誉称号<select name="title">${earned.map(s=>`<option ${p.title===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
+ <label>荣誉称号<select name="title">${earned.map(s=>`<option value="${rankEscape(s)}" ${p.title===s?'selected':''}>${s}</option>`).join('')}</select></label></div>
  <small>上榜后这些资料会展示给其他玩家，请勿填写真实姓名或学号。身份由此浏览器保管，清除站点数据后无法找回。</small><p id="rankWarn"></p>
  <button type="button" onclick="renderRank()">返回</button> <button class="gold">保存身份</button></form>`)
 }
@@ -92,7 +93,7 @@ async function saveIdentity(e){
  try{
    await rankApi('profile',{name:d.nickname,school:d.school,avatar:+d.avatar,ride:+d.ride,title:d.title})
    if(mode==='rank')await board(rankHard)
- }catch(e){if($('#rankWarn'))$('#rankWarn').textContent=e.message}
+ }catch(e){if($('#rankWarn'))setCopy($('#rankWarn'),e.message)}
 }
 // Only the result screen's Next button can carry a run to the next stage.
 let tour=null,carryTour=false,trace=null

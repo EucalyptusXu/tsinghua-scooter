@@ -85,7 +85,7 @@ const soundtrack=(()=>{
      <input id="vol-${k}" type="range" min="0" max="100" value="${channels[k].value}">
    </div>`
    show(`<section class="mixer" aria-label="声音设置">
-     <h2>声音设置</h2>
+     <div class="settingsHead"><h2>声音设置</h2>${languageButton()}</div>
      ${row('music','背景音乐')}${row('fx','音效')}
      <label class="onlyClear"><input type="checkbox" id="onlyClear">只听消除和连击</label>
      <div class="listen"><button id="sample"></button><button class="gold" id="audioDone">完成</button></div>
@@ -98,12 +98,12 @@ const soundtrack=(()=>{
        const btn=$('[data-channel="'+k+'"]'),on=!!volume(c)
        btn.innerHTML=icon(on?'on':'off')
        btn.setAttribute('aria-checked',String(on))
-       btn.parentNode.querySelector('output').textContent=on?c.value+'%':'已关闭'
+       setCopy(btn.parentNode.querySelector('output'),on?c.value+'%':'已关闭')
        btn.parentNode.classList.toggle('muted',!on)
      }
      $('#onlyClear').checked=!!channels.fx.only
      sample.disabled=!volume(channels.fx)
-     sample.textContent=index?'试听 '+samples[index]+' 连击':'试听消除'
+     setCopy(sample,index?'试听 '+samples[index]+' 连击':'试听消除')
      $('.soundButton').innerHTML=symbol()
    }
    function save(){
@@ -199,6 +199,7 @@ function celebrate(n){
  const tier=Math.min(n,20),el=document.createElement('div')
  el.className='comboArt tier'+tier
  el.innerHTML=`<img src="album/poke${({5:0,8:2,10:6,15:8,20:3})[tier]}.webp" alt=""><strong>${n} 连击</strong><em>${words[tier]}</em>`
+ localize(el)
  $('.comboArt')?.remove()
  $('.match').append(el)
  setTimeout(()=>el.remove(),1150)

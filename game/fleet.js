@@ -23,7 +23,7 @@ const frogs=[0,9,10,11,12,13,14,15,16]
 const isFrog=m=>frogs.includes(m)||m===17||m===18
 let lastFrog=0,lastOther=1,arrivals=0
 function bike([m]){
- return `<svg class="bike" viewBox="0 0 100 100" aria-label="${models[m][0]}"><image href="fleet/${m}.webp" width="100" height="100"/></svg>`
+ return `<svg class="bike" viewBox="0 0 100 100" ${boardLabel(models[m][0])}><image href="fleet/${m}.webp" width="100" height="100"/></svg>`
 }
 function choose(i){
  if(isFrog(i))lastFrog=i

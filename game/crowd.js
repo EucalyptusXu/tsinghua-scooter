@@ -18,7 +18,7 @@ function initCrowd(clock=0){
 function playClock(){return performance.now()-startAt}
 function broadcast(text,t,kind='news',ms=2400){
  const node=$('#campusRadio')
- node.textContent=text;node.className=kind
+ setCopy(node,text);node.className=kind
  crowd.banner=t+ms
  const pitches=kind==='alarm'?[587,784,587]:kind==='arrival'?
   [[],[880,1319,880],[659,523,587,392],[392,523,659,784],[523,659,784,1047]][level]:[784,1047]
@@ -308,7 +308,7 @@ function crowdTick(t){
      percent=0
    }
  }
- if(label.textContent!==text)label.textContent=text
+ setCopy(label,text)
  meter.firstElementChild.style.width=percent+'%'
  meter.setAttribute('aria-valuenow',percent)
  $('#rushMeter').classList.toggle('danger',c.warning)

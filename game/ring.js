@@ -21,7 +21,7 @@ function drawMini(){
  })
  c.font='bold 22px sans-serif';c.textAlign='center'
  c.fillStyle='#38274e'
- for(const [label,x,y] of lot.twin?[['西',66,89],['东',158,89]]:[['北',112,65],['南',112,111],['西',76,88],['东',148,88]])c.fillText(label,x,y)
+ for(const [label,x,y] of lot.twin?[['西',66,89],['东',158,89]]:[['北',112,65],['南',112,111],['西',76,88],['东',148,88]])c.fillText(language==='en'?{北:'N',南:'S',东:'E',西:'W'}[label]:label,x,y)
  const mark=(i,color)=>{
    c.fillStyle=color;c.strokeStyle='#38274e';c.lineWidth=2
    c.beginPath();c.arc((i%cols+.5)*w,(Math.floor(i/cols)+.5)*h,8,0,7);c.fill();c.stroke()

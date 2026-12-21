@@ -1,0 +1,125 @@
+/* The language switch shares the existing navigation and settings rows. */
+.language{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:14px;border-radius:24px;white-space:nowrap;background:#efe5ff;padding:5px 13px}
+.settingsHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.settingsHead h2{margin:0}
+.settingsHead .language{min-height:34px;box-shadow:0 2px var(--ink)}
+@media(max-width:780px),(max-height:540px){
+ nav .language{font-size:12px;padding:4px 8px;gap:3px}
+ main:has(.home) nav{gap:5px}
+}
+@media(max-width:480px){
+ main:has(.home) nav{width:100%;gap:clamp(3px,1.25vw,6px)}
+ main:has(.home) nav button:not(.round){padding-inline:clamp(5px,1.65vw,9px);font-size:clamp(11px,3.1vw,13px);gap:3px}
+ main:has(.home) nav .round{padding:6px}
+ nav button:not(.round) :is(img,svg){width:17px}
+}
+@media(max-width:414px){
+ main:has(.home) nav :is(.journal,.shopHome,.notebook) :is(img,svg){display:none}
+}
+@media(max-width:355px){
+ main:has(.home) nav .language svg{display:none}
+}
+@media(max-height:400px){
+ .settingsHead{margin-bottom:6px}
+ .settingsHead .language{min-height:29px;font-size:12px}
+}
+
+/* Latin lettering is wider. Keep its bounds inside the original artwork. */
+:lang(en) .home h1{
+ font:1000 min(5.25vw,9.8vh)/1.06 'Arial Black','Trebuchet MS',sans-serif;
+ text-align:center;letter-spacing:-.025em;margin:0;max-width:8em;text-wrap:balance;
+ -webkit-text-stroke:.022em #482875
+}
+:lang(en) .home .ribbon{letter-spacing:.055em;padding-inline:1.85em}
+:lang(en) .home .homeActions button{letter-spacing:.01em;gap:7px}
+:lang(en) .homeActions button:not(.gold){font-size:clamp(15px,1.35vw,24px)}
+:lang(en) .dOptions button{font-style:italic}
+:lang(en) .models button{min-width:0;line-height:1.2;overflow-wrap:anywhere}
+:lang(en) .preview small{display:block;line-height:1.35;text-wrap:balance}
+:lang(en) .howTo p{font-weight:500;line-height:1.4}
+:lang(en) .speech span{line-height:1.32}
+:lang(en) .comic header b{line-height:1.15}
+:lang(en) .finishCard .line button{padding-inline:10px}
+:lang(en) .journalPage small{letter-spacing:.04em}
+:lang(en) .rhead h2{font:bold clamp(23px,4vw,42px)/1.1 sans-serif;letter-spacing:-.03em}
+:lang(en) .honorTitle span{letter-spacing:.04em}
+:lang(en) .stand div{font-variant-numeric:tabular-nums}
+:lang(en) .rrow{grid-template-columns:32px 37px minmax(0,1fr) 46px minmax(80px,auto)}
+:lang(en) .rrow strong{white-space:nowrap}
+:lang(en) .market article small{line-height:1.3;display:block}
+:lang(en) .market .price{flex-wrap:wrap;gap:4px}
+:lang(en) .market .price em{white-space:nowrap}
+:lang(en) .market .shopNote{line-height:1.4}
+:lang(en) .market h3{line-height:1.15}
+:lang(en) .onlyClear{font-size:13px}
+:lang(en) .hard .place:before{content:'Hard · '}
+:lang(en) .ring #percent:after{content:' Map'}
+:lang(en) #campusRadio:not(:empty):before{content:'♪  '}
+:lang(en) #exit{letter-spacing:0}
+:lang(en) .ring #exit.sideExit{letter-spacing:0}
+:lang(en) .ring #mine b{max-width:118px;white-space:normal;width:max-content;line-height:1.2}
+:lang(en) #sixHall b{letter-spacing:0}
+:lang(en) .match .tools button{gap:0}
+:lang(en) #rearPreview:not(:empty){font-size:11px}
+@media(orientation:portrait){
+ :lang(en) .home h1{font-size:min(9.55vw,6.1dvh);margin:1.7dvh auto 0;max-width:9.4em;line-height:1}
+ :lang(en) .home .ribbon{font-size:clamp(12px,3.1vw,20px);margin-top:1.4dvh}
+ :lang(en) .home .homeActions button:not(.gold){font-size:clamp(13px,3.5vw,19px)}
+}
+@media(orientation:landscape) and (max-height:540px){
+ :lang(en) .home h1{font-size:min(5.6vw,8.4dvh)}
+ :lang(en) .home .ribbon{margin:2dvh 0 3dvh}
+ :lang(en) .home .homeActions button:not(.gold){font-size:14px}
+ :lang(en) .comic :is(p,.speech){font-size:13px;line-height:1.28}
+}
+@media(max-width:760px),(max-height:540px){
+ :lang(en) .garage .line{gap:5px}
+ :lang(en) .garage .line button{padding-inline:7px;font-size:13px;white-space:nowrap}
+ :lang(en) .garage select{max-width:168px}
+ :lang(en) .firstStop{font-size:12px}
+ :lang(en) .garage .models button{font-size:clamp(10px,2.75vw,13px)}
+ :lang(en) .garage .families button{font-size:13px}
+ :lang(en) .preview h2{font-size:17px}
+ :lang(en) .mixer .listen button{font-size:13px}
+ :lang(en) #rushMeter{font-size:10px;padding-inline:6px;gap:4px}
+ :lang(en) .match .points{min-width:0}
+ :lang(en) .match .place{font-size:10px}
+ :lang(en) .match #time{font-size:16px;padding:5px}
+ :lang(en) .match .tools button{font-size:10px}
+ :lang(en) .ring #locate{padding-inline:3px}
+ :lang(en) #leave{font-size:12px;padding-inline:7px}
+ :lang(en) #campusRadio{font-size:11px;max-width:96vw;white-space:normal;text-align:center}
+}
+@media(max-width:620px){
+ :lang(en) .market .shopHead{gap:5px}
+ :lang(en) .market .shopHead h2{font-size:16px;letter-spacing:0}
+ :lang(en) .market .shopHead b{font-size:11px;padding:6px 8px}
+ :lang(en) .market article button{max-width:23vw;font-size:11px}
+ :lang(en) .rrow{grid-template-columns:18px 31px minmax(0,1fr) 28px 76px}
+ :lang(en) .rrow strong{font-size:11px}
+ :lang(en) .rhead button{font-size:12px;padding:5px 10px}
+ :lang(en) .medals button{font-size:clamp(10px,2.7vw,13px)}
+ :lang(en) .rbar{gap:4px}
+ :lang(en) .rbar>*{font-size:11px;padding-inline:4px}
+ :lang(en) .records{font-size:11px;flex-wrap:wrap}
+ :lang(en) .stand{font-size:11px}
+ :lang(en) #sixHall strong{font-size:10px;white-space:nowrap}
+ :lang(en) .ring #locate span{font-size:10px;text-wrap:balance}
+}
+@media(max-width:380px){
+ :lang(en) #rearPreview:not(:empty){font-size:10px}
+ :lang(en) #rearPreview img{width:26px;height:26px}
+ :lang(en) .match .scoreboard{gap:2px;padding-right:4px}
+ :lang(en) .match .place{max-width:83px;line-height:1.05;text-align:center}
+ :lang(en) .match header{gap:4px}
+ :lang(en) .match header button{width:32px}
+ :lang(en) .match .points,:lang(en) #points{font-size:10px;white-space:nowrap}
+ :lang(en) .market .shopHead h2{font-size:14px}
+ :lang(en) .market .shopHead b{padding-inline:5px}
+ :lang(en) .comic .speech{font-size:13px;gap:7px;padding:7px}
+ :lang(en) .comic p{font-size:13px;line-height:1.35}
+}
+@media(min-width:761px) and (max-width:960px){
+ :lang(en) .match .scoreboard{font-size:14px;gap:6px;padding-right:8px}
+ :lang(en) .match .place{padding-inline:8px}
+}

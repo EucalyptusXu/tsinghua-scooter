@@ -12,7 +12,7 @@ const symbols=[
 ]
 function obstacleHTML(i){
  const kind=lot.closed.has(i)?challenge.closure.kind:lot.obstacles.get(i)
- return `<div class="outside barrier ${kind>4?'temporary':''}" title="${streets[kind]}"><svg viewBox="0 0 48 48" role="img" aria-label="${streets[kind]}">${symbols[kind]}</svg></div>`
+ return `<div class="outside barrier ${kind>4?'temporary':''}" ${boardLabel(streets[kind],'title')}><svg viewBox="0 0 48 48" role="img" ${boardLabel(streets[kind])}>${symbols[kind]}</svg></div>`
 }
 function closedLane(){
  if(!lot.dense||!lot.closed.size)return ''
@@ -115,7 +115,7 @@ function challengeTick(clock){
    return
  }
  if(crowd?.wave){
-   notice.textContent=s.closure?streets[s.closure.kind]+' · '+Math.ceil((s.closure.end-clock)/1000)+' 秒':''
+   setCopy(notice,s.closure?streets[s.closure.kind]+' · '+Math.ceil((s.closure.end-clock)/1000)+' 秒':'')
    return
  }
  if(!s.warning&&clock>=s.next&&!trip&&!moving&&(!s.closure||s.closure.end<=clock+3000)){
@@ -146,5 +146,5 @@ function challengeTick(clock){
  }
  const alert=s.warning?s.warning.name+(clock>=s.warning.at?' · 等待人潮散去':' · '+Math.ceil((s.warning.at-clock)/1000)+' 秒后'):''
  const timer=s.closure?streets[s.closure.kind]+' · '+Math.ceil((s.closure.end-clock)/1000)+' 秒':''
- notice.textContent=[road&&left<=0?'小心再堵':'',alert||timer].filter(Boolean).join('  |  ')
+ setCopy(notice,[road&&left<=0?'小心再堵':'',alert||timer].filter(Boolean).join('  |  '))
 }
