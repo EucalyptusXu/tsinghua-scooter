@@ -1,4 +1,4 @@
-"""Check the layered fronts, ghost masks, preview order and actual tap targets."""
+"""Check the layered fronts, stacked artwork, preview order and actual tap targets."""
 from pathlib import Path
 from shutil import which
 from playwright.sync_api import sync_playwright
@@ -27,11 +27,20 @@ with sync_playwright() as p:
               start(n);resizeBoard(1)
               if(document.querySelectorAll('.rear').length!==lot.back.flat().length)throw Error('count')
               const i=lot.back.findIndex(s=>s.length===(n>2?2:1))
-              const shadows=cell(i).querySelectorAll('.rear')
-              shadows.forEach((el,j)=>{
-                if(!getComputedStyle(el,'::before').maskImage.includes('/fleet/'+lot.back[i][j]+'.webp'))throw Error('silhouette')
-                if(getComputedStyle(el).pointerEvents!=='none')throw Error('ghost steals taps')
-              })
+              for(const [k,stack] of lot.back.entries()){
+                const tile=cell(k),box=tile.getBoundingClientRect()
+                if(!stack.length)continue
+                const layers=[...tile.querySelectorAll('.rear,.front')]
+                if(layers.length!==stack.length+1||!layers.at(-1).matches('.front'))throw Error('order')
+                stack.forEach((id,j)=>{
+                  const el=layers[j],img=el.querySelector('img')
+                  if(!img.src.endsWith('/fleet/'+id+'.webp')||!getComputedStyle(img).filter.includes('brightness(0.'))throw Error('rear art')
+                  if(getComputedStyle(el).pointerEvents!=='none')throw Error('rear steals taps')
+                  const r=el.getBoundingClientRect(),next=layers[j+1].getBoundingClientRect()
+                  if(r.top<box.top-1||next.bottom>box.bottom+1||Math.abs(r.left-next.left)>1||Math.abs(r.width-next.width)>1||
+                     next.top-r.top<r.height*.25||next.top>=r.bottom)throw Error('overlap '+n+' '+k+' '+[r.top,next.top,box.top,r.height])
+                })
+              }
               return i
             }""",level)
             target=t.locator('#tiles > *').nth(i)
@@ -53,7 +62,14 @@ with sync_playwright() as p:
               return hits
             }""")
             if overlap:errors.append((w,h,level,overlap))
-            target.tap()
+            # Tapping a dark strip still acts on the front of this same bay.
+            x,y=target.evaluate("""tile=>{
+              const r=tile.firstElementChild.getBoundingClientRect()
+              const next=tile.children[1].getBoundingClientRect()
+              return [r.left+r.width/2,(r.top+next.top)/2]
+            }""")
+            t.touchscreen.tap(x,y)
+            assert t.evaluate('selected===null'),(w,h,level,'strip')
             assert t.locator('#rearPreview img').count()==0
         print(w,h,errors)
     for n in [1,2,3,4]:
@@ -69,9 +85,10 @@ with sync_playwright() as p:
             chainAt=-Infinity
             pick(i);pick(k)
             if($('#rearPreview img'))throw Error('stale preview')
-            if(document.querySelectorAll('.rear').length!==lot.back.flat().length)throw Error('ghost mismatch')
+            if(document.querySelectorAll('.rear').length!==lot.back.flat().length)throw Error('layer mismatch')
             if(next!=null){
               if(lot.cells[i]!==next)throw Error('wrong front '+n+' seed '+lot.seed)
+              if(!cell(i).querySelector('.front.pullForward image')?.getAttribute('href').endsWith('/'+next+'.webp'))throw Error('wrong reveal art')
               revealed++
             }
           }
@@ -79,8 +96,13 @@ with sync_playwright() as p:
           if(!revealed)throw Error('no manual reveal '+n+' seed '+lot.seed)
         }""",n)
     t.evaluate("""()=>{
+      saveWallet({...wallet(),stock:[0,0,0,1]})
+      start(4)
+      const i=lot.back.findIndex(s=>s.length===2),next=lot.back[i].at(-1)
+      removeBike(i)
+      if(lot.cells[i]!==next||!cell(i).querySelector('.front.pullForward')||lot.back[i].length!==1)throw Error('item reveal')
       difficult=true;start(1)
-      if($('.rear')||$('#rearPreview')||$('#message').textContent.includes('紫影'))throw Error('single layer')
+      if($('.rear')||$('#rearPreview')||$('#tiles .front')||$('#message').textContent.includes('先消前排'))throw Error('single layer')
     }""")
     assert not errors,errors
     b.close()

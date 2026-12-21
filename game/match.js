@@ -67,7 +67,7 @@ function start(stage=level,match=null,moon=false){
  startAt=performance.now()
  until=startAt+duration*1000
  frogTalk()
- message(night?'先消除灯下的车，让灯光照亮归途':twin?challenge.intro:ring?'从'+lot.zone(start)+'出发，绕楼去'+lot.zone(exit):dining?'饭点到了，小心有人来停车！':lot.layered?'点有紫影的车，看看后排！':'点两辆同款车，帮我开条路！',3800)
+ message(night?'先消除灯下的车，让灯光照亮归途':twin?challenge.intro:ring?'从'+lot.zone(start)+'出发，绕楼去'+lot.zone(exit):dining?'饭点到了，小心有人来停车！':lot.layered?'先消前排，后面的车就亮啦！':'点两辆同款车，帮我开条路！',3800)
  ping()
 }
 function cell(i){return $('#tiles').children[i]}
@@ -76,10 +76,11 @@ function tileHTML(m,i){
  if(!lot.bays[i])return '<div class="outside"></div>'
  if(m==null)return '<div></div>'
  const stack=lot.back[i]
- // Stack order is bottom to top. Paint the deepest silhouette first.
- const behind=stack.map(id=>`<span class="rear" aria-hidden="true" style="--ghost:url(fleet/${id}.webp)"></span>`).join('')
+ // Back rows are painted deepest first. Only the front is interactive.
+ const behind=stack.map(id=>`<span class="rear" aria-hidden="true"><img src="fleet/${id}.webp" alt="" draggable="false"></span>`).join('')
  const label=[m,...stack.slice().reverse()].map(id=>models[id][0]).join('，后面是')
- return `<button class="tile${stack.length===2?' stacked triple':stack.length?' stacked':''}" aria-label="${label}" onclick="pick(${i})">${bike([m,0])}${behind}</button>`
+ const front=lot.layered?`<span class="front">${bike([m,0])}</span>`:bike([m,0])
+ return `<button class="tile${stack.length===2?' stacked triple':stack.length?' stacked':''}" aria-label="${label}" onclick="pick(${i})">${behind}${front}</button>`
 }
 function previewRear(i){
  const panel=$('#rearPreview')
@@ -93,7 +94,7 @@ function removeFront(i,matched=false){
  if(lot.layered)crowd.cleared[i]=playClock()
  if(lot.cells[i]!=null){
    el.outerHTML=tileHTML(lot.cells[i],i)
-   cell(i).querySelector('svg').animate([{translate:'8% -17%',opacity:.58},{translate:'0 4%',opacity:1},{translate:'0 0'}],230)
+   cell(i).querySelector('.front').classList.add('pullForward')
  }else if(matched){
    el.disabled=true;el.className='gone';el.setAttribute('aria-hidden','true')
  }else el.outerHTML=tileHTML(null,i)

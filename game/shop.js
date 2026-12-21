@@ -127,7 +127,9 @@ function removeBike(i){
  cancelTarget()
  if(!spend(3)){message('背包里没有挪车道具了');return}
  resetMove();unselect();rideAway([i])
- paint();recover();update();ping(460)
+ // rideAway already replaced the front. Repainting would cancel the reveal.
+ if(!lot.layered)paint()
+ recover();update();ping(460)
  message(road?'已挪车，出口畅通！':'已挪走这辆车，不计分')
 }
 function recover(){

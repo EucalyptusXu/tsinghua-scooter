@@ -171,23 +171,47 @@ body:has(#nl-badge-frame) {background-color:#ffedc8}
  .ring footer{gap:4px}
 }
 
-/* Back rows use the real scooter outline. The whole bay stays one target. */
-.layers #tiles .tile.stacked{--bike-size:min(var(--unit),var(--pitch))}
-.layers #tiles .tile .rear{
- position:absolute;top:50%;left:50%;width:calc(.88 * var(--bike-size));aspect-ratio:1;
- transform:translate(-37%,-64%);pointer-events:none;
- filter:drop-shadow(1px -1px 0 #fff9f1) drop-shadow(0 1px 1px #3c147b99);
+/* Stacked parking tickets. Keep all visible rows inside one touch target. */
+.layers #tiles button{
+ --face:min(calc(var(--pitch)*.91),calc(var(--unit)*1.04));
+ --height:min(var(--face),calc(var(--unit)*.84));
+ --lip:clamp(1px,calc(var(--height)*.065),4px);
+ --rim:clamp(1px,calc(var(--face)*.03),2px);
+ --edge:#503943;
+ --base:calc(48% - var(--height)*.5);
 }
-.layers #tiles .tile .rear:before{
- content:"";display:block;height:100%;background:linear-gradient(145deg,#995ae9,#53299e);
- -webkit-mask:var(--ghost) center / contain no-repeat;mask:var(--ghost) center / contain no-repeat;
- opacity:.82
+.layers #tiles .stacked{--height:min(var(--face),calc(var(--unit)*.60));--base:8%}
+.layers #tiles .triple{--height:min(var(--face),calc(var(--unit)*.535))}
+.layers #tiles .front,.layers #tiles .rear{
+ position:absolute;left:50%;translate:-50% 0;bottom:var(--base);
+ width:var(--face);height:var(--height);pointer-events:none;
+ border:var(--rim) solid var(--edge);border-radius:calc(var(--face)*.16);
+ background:linear-gradient(#fffef5,#fff0d4);box-shadow:inset 0 1px #fff,0 var(--lip) #d69b54,0 calc(var(--lip) + var(--rim)) var(--edge),0 3px 4px #39233d38
 }
-.layers #tiles .tile.triple .rear{transform:translate(-30%,-66%) scale(.87)}
-.layers #tiles .tile.triple .rear:not(:last-child){transform:translate(-70%,-66%) scale(.87)}
-.layers #tiles .tile.triple .rear:not(:last-child):before{background:#9650dc}
-.layers #tiles .tile.stacked svg{translate:-5% 8%;scale:.97;filter:drop-shadow(1px -1px 0 #fff4ce) drop-shadow(1px 1px 1px #45263a66)}
-.layers #tiles .tile.triple svg{translate:0 9%}
+.layers #tiles .rear{
+ bottom:calc(var(--base) + var(--height)*.46);overflow:hidden;
+ background:linear-gradient(#b0a395,#968784);box-shadow:inset 0 1px #ffffff50
+}
+.layers #tiles .triple .rear{bottom:calc(var(--base) + var(--height)*.35)}
+.layers #tiles .triple .rear:first-child{bottom:calc(var(--base) + var(--height)*.64);background:#817578}
+.layers #tiles .rear img{display:block;width:100%;height:112%;object-fit:contain;transform:translateY(-17%);filter:brightness(.73) saturate(.95)}
+.layers #tiles .triple .rear:first-child img{transform:translateY(-26%);filter:brightness(.62)}
+.layers #tiles .tile:after,.layers #tiles .tile:not(.clue,.chosen):before{display:none}
+.layers #tiles .tile .front svg{scale:1.06;filter:drop-shadow(0 1px 0 #482b2644)}
+.layers #tiles .tile:is(.chosen,.clue) .front{
+ background:#ffef95;border-color:var(--lit);outline:2px solid white;
+ box-shadow:0 var(--lip) var(--lit),0 0 7px 3px var(--lit)
+}
+.layers #tiles .tile.clue .front{background:#d7ffed}
+.layers #tiles .tile:is(.chosen,.clue) .front svg{transform:none}
+.layers #tiles .tile.pushing .front{visibility:hidden}
+.layers #tiles .gone .front{animation:poof .24s both}
+.layers #tiles .gone .front svg{animation:none}
+@media(prefers-reduced-motion:no-preference){
+ .layers #tiles .front.pullForward{transform-origin:center bottom;animation:pullForward .23s ease-out}
+ .layers #tiles .stacked .pullForward{--rise:-32%;--from-size:.89}
+ @keyframes pullForward{from{transform:translateY(var(--rise,-34%)) scaleY(var(--from-size,.75));filter:brightness(.63)}to{transform:translateY(0);filter:brightness(1)}}
+}
 #rearPreview:not(:empty){
  position:absolute;z-index:6;pointer-events:none;top:2%;left:calc(50% - 76px);translate:-100% 0;
  display:flex;align-items:center;gap:3px;padding:1px 8px;border-radius:16px;
@@ -209,7 +233,6 @@ body:has(#nl-badge-frame) {background-color:#ffedc8}
  #rearPreview:not(:empty){left:47%;padding-inline:3px;gap:0}
  #rearPreview img{width:29px;height:29px}
 }
-.layers #tiles .stacked:is(.chosen,.clue) svg{filter:drop-shadow(0 0 2px white) drop-shadow(0 0 5px var(--lit))}
 @media(max-width:360px){
  .layers:has(#rearPreview:not(:empty)) #permit{font-size:0}
  .layers:has(#rearPreview:not(:empty)) #permit span{font-size:11px}
