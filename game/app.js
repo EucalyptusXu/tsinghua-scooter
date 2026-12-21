@@ -9,7 +9,7 @@ const closeBox=()=>modal.close()
 function home(){
  previousPanel=null
  mode='home';soundtrack.scene('home');closeBox()
- main.innerHTML=`<nav><button class="shopHome" onclick="market()"><img src="goods/store.svg" alt="">清华园小卖部</button><button aria-label="切换音效" class="round" onclick="soundtrack.toggle(this)">${icon(sound?'on':'off')}</button></nav>
+ main.innerHTML=`<nav><button class="shopHome" onclick="market()"><img src="goods/store.svg" alt="">清华园小卖部</button><button aria-label="声音设置" class="round soundButton" onclick="soundtrack.settings()">${soundtrack.symbol()}</button></nav>
  <section class="home"><h1>我的车呢<span>？</span></h1><div class="ribbon">清华园连连看</div>
  <button class="gold" onclick="ping();garage()">${icon('play')} 开始游戏</button>
  <button class="rmenu" onclick="board()">清华园风云榜</button>

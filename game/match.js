@@ -23,7 +23,7 @@ function start(stage=level,match=null,moon=false){
  const duration=night?150:round?round.engine.limit/1000:(lot.hard?hardLevels:normalLevels)[level][1]
  main.innerHTML=`<section class="play match ${lot.dense?'dense':''} ${lot.hard?'hard':''} ${twin?'meal ring twin':ring?'meal ring':dining?'meal':''}">
  <header><div class="scoreboard"><b class="place">${stages[level]}</b><div class="points"><span id="points"></span> 分</div></div>
- <div id="time">${String(Math.floor(duration/60)).padStart(2,'0')}:${String(duration%60).padStart(2,'0')}</div><button aria-label="暂停" onclick="pause()">${icon('pause')}</button><button aria-label="音效" onclick="soundtrack.toggle(this)">${icon(sound?'on':'off')}</button></header>
+ <div id="time">${String(Math.floor(duration/60)).padStart(2,'0')}:${String(duration%60).padStart(2,'0')}</div><button aria-label="暂停" onclick="pause()">${icon('pause')}</button><button aria-label="声音设置" class="soundButton" onclick="soundtrack.settings()">${soundtrack.symbol()}</button></header>
  <div id="view"><div id="field" style="--cols:${cols};--rows:${rows}">
  <div id="world"></div>
  <div id="board">
@@ -213,6 +213,7 @@ function leaveForClass(){
 }
 function finish(win,now=performance.now()){
  if(mode!=='play')return
+ if(modal.open&&$('.mixer'))closeBox()
  const elapsed=Math.min(until-startAt,Math.floor(now-startAt))
  const first=win&&!night&&!wallet().first[level]
  const status=raceResult(win,Math.round(elapsed))
@@ -289,8 +290,12 @@ function tick(){
  }
  requestAnimationFrame(tick)
 }
-modal.oncancel=e=>{e.preventDefault();if(modal.classList.contains('story'))$('.skip').click();else if($('.discovery button'))$('.discovery button').click();else if(mode==='pause')resume();else if(mode==='market')exitMarket();else if(mode==='home')closeBox()}
-window.onkeydown=e=>{if(e.key==='Escape'&&mode==='play'){e.preventDefault();if(targeting)cancelTarget();else pause()}}
+modal.oncancel=e=>{e.preventDefault();if($('.mixer'))$('#audioDone').click();else if(modal.classList.contains('story'))$('.skip').click();else if($('.discovery button'))$('.discovery button').click();else if(mode==='pause')resume();else if(mode==='market')exitMarket();else if(mode==='home')closeBox()}
+window.onkeydown=e=>{
+ if(e.key==='Escape'&&modal.open&&$('.mixer')){
+   e.preventDefault();$('#audioDone').click();return
+ }
+ if(e.key==='Escape'&&mode==='play'){e.preventDefault();if(targeting)cancelTarget();else pause()}}
 window.onblur=pause
 document.onvisibilitychange=()=>{if(document.hidden)pause()}
 requestAnimationFrame(tick)
