@@ -82,6 +82,7 @@ function message(text,ms=1700){
 }
 function xy(i){return [(i%lot.cols+.5)*100,(Math.floor(i/lot.cols)+.5)*100]}
 function update(){
+ if(level===1)tuckFrog()
  if(night)lightBoard()
  $('#points').textContent=score
  const before=road

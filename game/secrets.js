@@ -41,7 +41,7 @@ function installBook(){
  if(d.missing){
    $('.home h1').innerHTML='我的蛙呢<span>？</span>'
    $('.home').classList.add('away')
-   main.insertAdjacentHTML('beforeend','<button class="lost gold" onclick="garage(1)">去宿舍找蛙 →</button>')
+   main.insertAdjacentHTML('beforeend','<button class="lost gold" onclick="garage(1)"><img src="album/card1.webp" alt="">去宿舍找蛙 →</button>')
  }else{
    main.insertAdjacentHTML('beforeend','<button class="poke" aria-label="戳戳奶蛙" onclick="poke(this)"></button>')
  }
@@ -129,13 +129,36 @@ function runAway(){
  remember({away:true,missing:true})
  home()
  main.insertAdjacentHTML('beforeend','<img class="flee" src="album/poke8.webp" alt="">')
- discovery(0,'奶蛙离家出走了！','生气奶蛙车已收藏','点「去宿舍找蛙」，在车阵里找到我吧。',null,'我的蛙呢？')
+ discovery(0,'奶蛙离家出走了！','生气奶蛙车已收藏','点「去宿舍找蛙」，仔细看看，谁在车座后面偷看你？',null,'我的蛙呢？')
+}
+// The painted head sits behind the vehicle. Only its exposed corner is tappable.
+function tuckFrog(){
+ const btn=$('.stowaway')
+ if(!btn)return
+ const current=lot.cells[btn.dataset.bay]
+ if(!btn.classList.contains("uncovered")&&current!=null&&Number(btn.dataset.ride)===current)return
+ const candidates=lot.cells.flatMap((m,i)=>m!=null?[i]:[])
+ const suitable=candidates.filter(i=>[2,4,5,7,8].includes(lot.cells[i]))
+ const inner=suitable.filter(i=>i%lot.cols<lot.cols-1&&i>=lot.cols)
+ const pool=inner.length?inner:suitable.length?suitable:candidates.filter(i=>![3,6].includes(lot.cells[i]))
+ if(pool.length){
+   const i=pool[rand(pool.length)]
+   btn.dataset.bay=i
+   btn.dataset.ride=lot.cells[i]
+   const [x,y]=xy(i)
+   btn.style.left=x/lot.cols+'%'
+   btn.style.top=y/lot.rows+'%'
+ }
+ if(!pool.length&&!btn.dataset.bay){
+   btn.style.left='50%';btn.style.top='50%'
+ }
+ btn.classList.toggle('uncovered',!pool.length)
 }
 function hideFrog(){
- const i=shuffled(lot.cells.flatMap((m,i)=>m!=null?[i]:[]))[0]
- const [x,y]=xy(i)
- $('#board').insertAdjacentHTML('beforeend',`<button class="stowaway" aria-label="找回奶蛙" style="left:${x/lot.cols}%;top:${y/lot.rows}%">${milk('pink')}</button>`)
+ $('#board').insertAdjacentHTML('beforeend',`<button class="stowaway" aria-label="找回奶蛙"><span></span></button>`)
+ tuckFrog()
  $('.stowaway').onclick=e=>{
+   if(!live()||targeting)return
    e.currentTarget.remove()
    const wasReady=moonReady()
    remember({found:true,missing:false})
