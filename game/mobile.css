@@ -171,15 +171,47 @@ body:has(#nl-badge-frame) {background-color:#ffedc8}
  .ring footer{gap:4px}
 }
 
-/* Each stack is a single target. Park the shaded bikes a little further
-   up the same bay so that the silhouette of the active bike stays clear. */
+/* Back rows use the real scooter outline. The whole bay stays one target. */
+.layers #tiles .tile.stacked{--bike-size:min(var(--unit),var(--pitch))}
 .layers #tiles .tile .rear{
- position:absolute;top:50%;left:50%;width:72%;height:72%;object-fit:contain;
- transform:translate(calc(-43% + 7% * var(--row)),calc(-66% - 11% * var(--row)));
- filter:saturate(.45) brightness(.83);pointer-events:none
+ position:absolute;top:50%;left:50%;width:calc(.88 * var(--bike-size));aspect-ratio:1;
+ transform:translate(-37%,-64%);pointer-events:none;
+ filter:drop-shadow(1px -1px 0 #fff9f1) drop-shadow(0 1px 1px #3c147b99);
 }
-.layers #tiles .tile.stacked svg{translate:-4% 7%;scale:.98;filter:drop-shadow(1px -1px 0 #fff4ce) drop-shadow(1px 1px 1px #45263a66)}
+.layers #tiles .tile .rear:before{
+ content:"";display:block;height:100%;background:linear-gradient(145deg,#995ae9,#53299e);
+ -webkit-mask:var(--ghost) center / contain no-repeat;mask:var(--ghost) center / contain no-repeat;
+ opacity:.82
+}
+.layers #tiles .tile.triple .rear{transform:translate(-30%,-66%) scale(.87)}
+.layers #tiles .tile.triple .rear:not(:last-child){transform:translate(-70%,-66%) scale(.87)}
+.layers #tiles .tile.triple .rear:not(:last-child):before{background:#9650dc}
+.layers #tiles .tile.stacked svg{translate:-5% 8%;scale:.97;filter:drop-shadow(1px -1px 0 #fff4ce) drop-shadow(1px 1px 1px #45263a66)}
+.layers #tiles .tile.triple svg{translate:0 9%}
+#rearPreview:not(:empty){
+ position:absolute;z-index:6;pointer-events:none;top:calc(2% + 53px);left:50%;translate:-50% 0;
+ display:flex;align-items:center;gap:3px;padding:1px 8px;border-radius:16px;
+ background:#fffaf0;color:#623996;font-weight:bold;font-size:13px;
+ border:2px solid #64369c;box-shadow:0 2px #38274e
+}
+#rearPreview img{width:42px;height:42px}
+@media(max-width:780px),(max-height:540px){
+ #rearPreview:not(:empty){top:calc(1% + 40px);gap:1px;font-size:11px;padding:1px 5px}
+ #rearPreview img{width:32px;height:32px}
+}
+@media(max-width:380px){
+ .layers:has(#rearPreview:not(:empty)) #rushMeter div{width:23px}
+ #rearPreview:not(:empty){left:47%;padding-inline:3px;gap:0}
+ #rearPreview img{width:29px;height:29px}
+}
 .layers #tiles .stacked:is(.chosen,.clue) svg{filter:drop-shadow(0 0 2px white) drop-shadow(0 0 5px var(--lit))}
+@media(max-width:360px){
+ .layers:has(#rearPreview:not(:empty)) #permit{font-size:0}
+ .layers:has(#rearPreview:not(:empty)) #permit span{font-size:11px}
+}
+@media(min-width:540px) and (max-height:540px){
+ #rearPreview:not(:empty){left:calc(2% + 126px);translate:0 0;top:calc(1% + 39px)}
+}
 .layers #sixHall{width:calc(4 * var(--pitch));background-size:100% 96%}
 .layers #sixHall strong{font-size:clamp(10px,calc(var(--pitch)*.3),16px);padding:3px 5px;letter-spacing:0}
 .layers #sixHall b{font-size:clamp(9px,calc(var(--pitch)*.23),13px);padding:1px 4px}

@@ -35,6 +35,7 @@ function start(stage=level,match=null,moon=false){
  <svg class="wires" viewBox="0 0 ${cols*100} ${rows*100}" preserveAspectRatio="none"><polyline id="escapePath"/></svg>
  <div id="tiles"></div>
  </div></div></div>
+ ${lot.layered?'<div id="rearPreview" role="status"></div>':''}
  <aside><span id="combo"></span><span id="message" role="status"></span></aside>
  <button id="aim" hidden onclick="cancelTarget()">点一辆车挪走 · 取消 ×</button>
  <div id="permit" hidden><img src="goods/1.webp" alt="">禁止停车 <span></span></div>
@@ -66,16 +67,25 @@ function start(stage=level,match=null,moon=false){
  startAt=performance.now()
  until=startAt+duration*1000
  frogTalk()
- message(night?'先消除灯下的车，让灯光照亮归途':twin?challenge.intro:ring?'从'+lot.zone(start)+'出发，绕楼去'+lot.zone(exit):dining?'饭点到了，小心有人来停车！':'先消前排，后排才会露出来！',3800)
+ message(night?'先消除灯下的车，让灯光照亮归途':twin?challenge.intro:ring?'从'+lot.zone(start)+'出发，绕楼去'+lot.zone(exit):dining?'饭点到了，小心有人来停车！':lot.layered?'点有紫影的车，看看后排！':'点两辆同款车，帮我开条路！',3800)
  ping()
 }
 function cell(i){return $('#tiles').children[i]}
 function tileHTML(m,i){
  if(lot.obstacles.has(i)||lot.closed.has(i))return obstacleHTML(i)
  if(!lot.bays[i])return '<div class="outside"></div>'
+ if(m==null)return '<div></div>'
  const stack=lot.back[i]
- const behind=stack.map((id,k)=>`<img class="rear" style="--row:${stack.length-k}" src="fleet/${id}.webp" alt="">`).join('')
- return m==null?'<div></div>':`<button class="tile${stack.length?' stacked':''}" aria-label="${models[m][0]}${stack.length?'，后排还有车':''}" onclick="pick(${i})">${bike([m,0])}${behind}</button>`
+ // Stack order is bottom to top. Paint the deepest silhouette first.
+ const behind=stack.map(id=>`<span class="rear" aria-hidden="true" style="--ghost:url(fleet/${id}.webp)"></span>`).join('')
+ const label=[m,...stack.slice().reverse()].map(id=>models[id][0]).join('，后面是')
+ return `<button class="tile${stack.length===2?' stacked triple':stack.length?' stacked':''}" aria-label="${label}" onclick="pick(${i})">${bike([m,0])}${behind}</button>`
+}
+function previewRear(i){
+ const panel=$('#rearPreview')
+ if(!panel)return
+ const queue=i==null?[]:lot.back[i].slice().reverse()
+ panel.innerHTML=queue.length?'后排'+queue.map(m=>`<img src="fleet/${m}.webp" alt="${models[m][0]}">`).join('›'):''
 }
 function removeFront(i,matched=false){
  const el=cell(i)
@@ -98,7 +108,7 @@ function rideAway(ids){
 }
 function emptyLot(){return !lot.cells.some(m=>m!=null)}
 function paint(){
- selected=null
+ selected=null;previewRear(null)
  $('#tiles').innerHTML=lot.cells.map(tileHTML).join('')
 }
 function message(text,ms=1700){
@@ -152,7 +162,7 @@ function live(){
  finish(!!road);return false
 }
 function unselect(){
- if(selected!==null)cell(selected).classList.remove('chosen')
+ if(selected!==null){cell(selected).classList.remove('chosen');previewRear(null)}
  selected=null
 }
 function pick(i){
@@ -166,7 +176,7 @@ function pick(i){
  if(a===i)return
  const path=a===null?null:lot.link(a,i)
  if(!path){
-   selected=i;cell(i).classList.add('chosen')
+   selected=i;cell(i).classList.add('chosen');previewRear(i)
    if(a!==null){
      message(lot.cells[a]===lot.cells[i]?'连不上，先挪开挡路的车吧':'这两辆不一样哦')
      for(const k of [a,i]){
