@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>存档搬家 · 我的车呢？</title>
+<style>
+*{box-sizing:border-box}body{background:#fff5d9;color:#402852;font:16px/1.6 system-ui;margin:0}
+main{max-width:480px;margin:5vh auto;padding:20px}img{width:92px;float:right}h1{margin:0}h2{font-size:18px;margin:0 0 6px}p{margin:8px 0 16px}
+section{border:2px solid;border-radius:22px;padding:18px;background:#fff;margin:16px 0;box-shadow:0 4px}
+input,button{font:inherit;width:100%;border-radius:12px;padding:10px;border:1px solid;color:inherit;margin-top:7px}
+button{cursor:pointer;background:#ffd558;font-weight:bold;border:2px solid}button:disabled{opacity:.55}
+output{display:block;color:#792c60;font-weight:bold}a{color:#673ea0}small{display:block}
+</style>
+<main><img src="album/poke0.webp" alt="奶蛙"><a href="/">返回游戏</a><h1>存档搬家</h1>
+<p>在旧站下载，在新站导入。先同步成绩并关闭其他游戏标签页。操作只在当前设备进行。</p>
+<label>自设搬家密码<input id="pass" type="password" minlength="10" autocomplete="new-password" placeholder="至少 10 个字符，请勿使用登录密码"></label>
+<small>密码无法找回。文件含玩家身份，请勿分享文件或密码。</small>
+<section><h2>① 在旧站备份</h2>包括身份、积分、背包、图鉴、进度和声音设置。
+<button id="save">下载加密存档</button></section>
+<section><h2>② 在新站恢复</h2>请在首次游玩前导入。恢复会替换本机记录，不能合并。
+<input id="file" aria-label="选择自己的存档" type="file" accept=".scooter"><button id="restore">使用上方密码恢复</button></section>
+<output role="status"></output></main><script src="transfer.js"></script></html>

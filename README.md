@@ -10,6 +10,12 @@ v3.4.2 已采用无鼓版《早安，清华园》和气泡消除、连击音效�
 
 从宿舍开始，同一难度连过四关自动同步到风云榜。普通和困难分别统计总用时、总得分、最高连击和总消除对数。每关四种道具合计可用一次。未通关、单关练习、夜关不入榜。开局需联网，提交中断后可在开局 24 小时内重新打开风云榜补交。
 
+## v3.5 独立部署
+
+[Netlify 部署、数据导入及切换手册](docs/netlify.md) · [旧站存档搬家](https://tsinghua-scooter.xumingxing1999.chatgpt.site/transfer.html)
+
+从 GitHub 导入 main，项目根目录使用 netlify.toml。连接 Netlify Database 或配置 PostgreSQL 的 DATABASE_URL 后重新部署。游戏前端和 /api/rank 使用同一域名。原站数据仅在站长执行迁移后才会进入新库，浏览器存档需由玩家加密搬家。
+
 ## 本地启动
 
 使用 Node.js 24，在仓库根目录执行 `node server.cjs`，访问 http://localhost:3000 。无需安装运行时依赖。服务默认监听所有网络接口，使用 PORT 指定端口，BOARD_DB 指定 SQLite 数据库路径。请将数据库保存在 game 目录以外。浏览器存储本机进度及身份密钥，请勿分享密钥。

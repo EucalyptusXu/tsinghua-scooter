@@ -12,3 +12,7 @@ library-files/
 generated_images/
 shared/
 __pycache__/
+
+.netlify/
+*.rank-backup.json
+*.scooter

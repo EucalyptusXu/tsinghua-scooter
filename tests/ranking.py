@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 import os, subprocess, shutil, time
 
 def test(scenario='boards',port=3187):
- server=subprocess.Popen(['node','server.cjs'],env=dict(os.environ,PORT=str(port),BOARD_DB=':memory:'))
+ server=subprocess.Popen(['node','tests/function-server.mjs' if os.getenv('TEST_POSTGRES')=='1' else 'server.cjs'],env=dict(os.environ,PORT=str(port),BOARD_DB=':memory:'))
  try:
   with sync_playwright() as p:
    b=p.chromium.launch(executable_path=shutil.which('chromium'))
