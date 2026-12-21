@@ -17,7 +17,7 @@ try:
    t.on('pageerror',lambda e:errors.append(str(e)))
    t.goto('http://localhost:3199/')
    ev=t.evaluate
-   ev('sound=false')
+   ev('sound=false;saveWallet({...wallet(),stories:{1:true,2:true,3:true,4:true,6:true},discoveries:{parade:true}})')
    t.click('.rmenu')
    t.wait_for_selector('.locked')
    assert ev("ranking.profile.unlocks===0")

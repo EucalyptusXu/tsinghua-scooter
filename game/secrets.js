@@ -35,11 +35,7 @@ function milk(face=''){
 function installBook(){
  const d=book()
  touches=0
- for(const src of ['away.webp',...Array.from({length:9},(_,i)=>'album/poke'+i+'.webp')]){
-   const img=new Image()
-   img.fetchPriority='low'
-   img.src=src
- }
+ $('nav').insertAdjacentHTML('afterbegin',`<button class="notebook" onclick="diary()" aria-label="清华园日记"><svg viewBox="0 0 28 28" width="23" height="23" fill="#ffe391" stroke="#432e5d" stroke-width="2" stroke-linejoin="round"><path d="M5 3H23V25H5Z"/><path d="M2 8H8M2 14H8M2 20H8M11 9H20M11 14H17"/></svg>日记</button>`)
  $('nav').insertAdjacentHTML('afterbegin',`<button class="journal" onclick="journal()" aria-label="清华园奇遇录"><img src="album/card2.webp" alt="">奇遇录</button>`)
  if(moonReady())main.insertAdjacentHTML('beforeend','<button class="moonGate" onclick="startNight()" aria-label="凌晨的清华园">☾</button>')
  if(d.missing){
@@ -88,37 +84,45 @@ function journal(){
  <button onclick="closeBox()">合上</button></section>`)
 }
 const reactions=[
- [1,1,'哎哟。'],[3,2,'谁在按喇叭？'],[5,3,'那是我的脸！'],[8,4,'你干嘛？'],
- [12,4,'手指不累吗？'],[15,4,'你不用上课吗？'],[20,5,'本人已下线。'],
- [30,6,'立案了，嫌疑人是你。'],[40,7,'我先伸头看看下课没。'],[47,8,'气压超标！']]
+ [1,'有事蛙？'],[5,'你在叫我？'],[10,'你不用上课吗？'],[20,'已读不回。'],
+ [30,'立案了。嫌疑人是你。'],[40,'我先看看下课没。'],[47,'我要申请离校。']]
+// Coordinates in the original cover, relative to (860,280). The vehicle never changes.
+function expression(at){
+ const blink='<path d="M125 93q8 6 18 1M177 96q11 7 21 1" fill="none" stroke="#452d23" stroke-width="3" stroke-linecap="round"/>'
+ const mask='<ellipse cx="134" cy="93" rx="11" ry="12" fill="#ffdb45"/><ellipse cx="188" cy="97" rx="14" ry="13" fill="#ffdf50"/>'
+ const cheek='<ellipse cx="132" cy="115" rx="14" ry="9" fill="url(#flush)"/><ellipse cx="204" cy="118" rx="15" ry="9" fill="url(#flush)"/>'
+ const eyes='<g fill="#7da542" stroke="#637d35"><ellipse cx="134" cy="93" rx="9" ry="11"/><circle cx="188" cy="97" r="12"/></g><g fill="#181815"><circle cx="134" cy="92" r="6"/><circle cx="186" cy="95" r="7"/></g>'
+ const face=eyes+'<path d="M136 113l39 4" stroke="#503022" stroke-width="2.5"/>'
+ const head='<path d="M103 140Q114 129 118 90L119 55C121 -5 210 -8 222 46L231 128L234 144Q165 130 103 140Z" fill="url(#lemon)"/><path d="M106 136Q114 129 118 90L119 55C121 -5 210 -8 222 46L231 128" fill="none" stroke="#855025" stroke-width="1.6"/>'
+ const hat='<g transform="rotate(8 163 66)" stroke="#302438" stroke-width="2"><path d="M117 68Q119 15 142 23L180 22Q205 15 213 69" fill="#30375f"/><path fill="#486abd" d="M117 52H212V69H117Z"/><ellipse cx="165" cy="69" rx="75" ry="10" fill="#23284b"/></g>'
+ const hand='<path d="M67 181Q64 175 92 133L101 118Q109 111 110 126Q120 119 121 131Q132 128 126 141L115 151Q95 208 73 196Z" fill="url(#arm)" stroke="#995818" stroke-width="2"/>'
+ const steam='<path d="M108 74Q69 78 80 52Q51 50 65 28Q88 17 91 42Q108 41 98 59Z" fill="#fffdf2" stroke="#714733" stroke-width="2"/>'
+ const mirror=x=>x+'<g transform="translate(325 5) scale(-1 1)">'+x+'</g>'
+ const pose=at===1?'<g class="blink">'+mask+blink+'</g>':
+ at===5?mask+'<g transform="rotate(-7 163 97)">'+eyes+'</g>'+cheek:
+ at===10?'<path fill="url(#tummy)" d="M71 185Q99 130 166 146Q215 148 221 205L193 221Q147 196 111 215L80 205Z"/>'+mirror(hand):
+ at===20?mask+blink+'<path d="M149 52h2m12 0h2m12 0h2" stroke="#94521f" stroke-width="5" stroke-linecap="round"/>':
+ at===30?hat+'<circle cx="188" cy="98" r="24" fill="#c3eeff55" stroke="#563320" stroke-width="5"/><path d="M204 117l25 36" stroke="#54321f" stroke-width="9"/>':
+ at===40?head+'<g transform="translate(0 -56)">'+face+'</g>':
+ cheek+mirror(steam)
+ return `<svg aria-hidden="true" viewBox="0 0 320 245"><defs>
+ <radialGradient id="flush"><stop stop-color="#ff664b"/><stop offset="1" stop-color="#ff6040" stop-opacity="0"/></radialGradient>
+ <linearGradient id="lemon" x2=".2" y2="1"><stop stop-color="#fff177"/><stop offset="1" stop-color="#ffce34"/></linearGradient>
+ <radialGradient id="tummy" cy="0" r="1"><stop stop-color="#fff6df"/><stop offset="1" stop-color="#ffdfa7"/></radialGradient>
+ <linearGradient id="arm" x2="0" y2="1"><stop stop-color="#79501e"/><stop offset=".32" stop-color="#9b6221"/><stop offset=".5" stop-color="#ffc531"/><stop offset="1" stop-color="#ea9b1a"/></linearGradient>
+ </defs>${pose}</svg>`
+}
 function poke(btn){
  const n=++touches
- const [at,pose,line]=reactions.findLast(([at])=>n>=at)
- ping(pose===7?220+n*5:350+pose*45,.09)
- if(n===1){
-   btn.innerHTML='<i class="reaction"></i><span role="status"></span>'
-   btn.firstChild.style.backgroundImage='url(album/poke0.webp)'
- }
- const art=btn.firstChild
- for(const animation of art.getAnimations())animation.cancel()
- const setPose=i=>art.style.backgroundImage='url(album/poke'+i+'.webp)'
- setPose(pose)
- const bubble=btn.lastChild
- bubble.textContent=line+'　'+n+'/50'
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-   const side=n%2?1:-1
-   const motion=art.animate([
-     {transform:'translateY(0)'},
-     {transform:'translateY(-'+(pose>=7?9:4)+'%) rotate('+side*(pose>=7?8:4)+'deg)'},
-     {transform:'translateY(0)'}
-   ],{duration:n===at?350:190,easing:'ease-out'})
-   motion.onfinish=()=>{if(n===touches&&pose===1)setPose(0)}
- }
+ const [at,line]=reactions.findLast(([at])=>n>=at)
+ ping(350+at*6,.09)
+ btn.innerHTML=expression(at)+'<span role="status">'+line+'　'+n+'/50</span>'
+ btn.classList.toggle('peeking',at>=30)
  if(n===50){
    touches=0
    const unlocked=book().away
    if(!unlocked)remember({away:true})
-   show(`<div class="giant"><div class="impact"><img src="album/poke8.webp" alt="气到喷蒸汽的奶蛙"></div><small>第 50 戳 · 彩蛋「我的蛙呢？」</small><h2>${unlocked?'已收藏':'已解锁'} · 生气奶蛙车</h2><p>车已放进车库。再戳我就离家出走！</p><button onclick="home()">给奶蛙道歉</button> <button class="gold" onclick="runAway()">继续戳</button></div>`)
+   show(`<div class="giant"><div class="impact"><img src="diary/10.webp" alt="奶蛙系上了必胜头带"></div><small>第 50 戳 · 彩蛋「我的蛙呢？」</small><h2>${unlocked?'已收藏':'已解锁'} · 生气奶蛙车</h2><p>车已放进车库。再戳我就离家出走！</p><button onclick="home()">给奶蛙道歉</button> <button class="gold" onclick="runAway()">继续戳</button></div>`)
  }
 }
 function runAway(){
@@ -188,7 +192,7 @@ function afterMatch(model,a,b){
 function startNight(){
  if(!moonReady())return
  difficult=false
- start(1,null,true)
+ enterChapter(5)
 }
 function lightNear(i){
  const c=lot.cols

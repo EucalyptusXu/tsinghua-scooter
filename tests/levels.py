@@ -15,6 +15,7 @@ with sync_playwright() as p:
         page.locator("main .gold").tap()
         page.select_option("select", str(stage))
         page.locator("main .gold").tap()
+        page.locator(".skip").tap()
         page.reload()
         page.locator("main .gold").tap()
         assert page.input_value("select") == str(stage)

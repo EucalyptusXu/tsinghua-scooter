@@ -33,6 +33,6 @@ function garage(stage=level){
  mode='garage';closeBox()
  main.innerHTML=`<section class="wrap"><div class="card garage"><h2>今天救哪辆车？</h2>${difficultyControls(level)}
  ${showroom()}
- <div class="line"><button onclick="home()">返回首页</button><select aria-label="选择关卡" onchange="garage(+this.value)">${stages.slice(1).map((name,i)=>`<option value="${i+1}" ${level===i+1?"selected":""}>${i+1} · ${name}</option>`).join("")}</select><button class="gold" onclick="start()">开始连线</button></div></div></section>`
+ <div class="line"><button onclick="home()">返回首页</button><select aria-label="选择关卡" onchange="garage(+this.value)">${stages.slice(1).map((name,i)=>`<option value="${i+1}" ${level===i+1?"selected":""}>${i+1} · ${name}</option>`).join("")}</select><button class="gold" onclick="enterChapter(level)">开始连线</button></div></div></section>`
 }
 home()

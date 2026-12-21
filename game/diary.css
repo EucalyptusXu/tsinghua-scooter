@@ -1,0 +1,47 @@
+.diary>button:has(img){display:flex;align-items:center;text-align:left;gap:12px;background:white;border:1px solid #d8b68b;padding:5px 13px 5px 5px;margin:8px 0;width:100%;box-shadow:0 2px #d8b68b;font-size:14px;border-radius:13px}
+.diary img{width:23%;border-radius:9px}
+.diary span{flex:1}
+.diary button:disabled{cursor:default;background:#eee9df;color:#857d88}
+.diary button:disabled img{filter:brightness(.3) grayscale(1)}
+.diary>button:last-child{margin-top:8px}
+dialog.story{padding:0;width:min(94vw,83dvh,765px);border-radius:22px;overflow:auto;background:#fff9e9}
+.comic{display:grid;text-align:left}
+.comic header,.turn,.speech{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.comic header{padding:10px 16px;background:#422e5e;color:white}
+.comic header small{color:#ffdf80;letter-spacing:.06em}
+.comic header b{flex:1}
+.comic button{font-size:14px;padding:7px 13px;box-shadow:0 2px var(--ink)}
+.comic .skip{border:0;color:white;background:#ffffff20;box-shadow:none;font-size:12px}
+.comic .frame{display:block;overflow:hidden;border:none;box-shadow:none;padding:0;border-radius:0;transform:none;filter:none;background:#fff0cf}
+.frame img{width:100%;aspect-ratio:1.62;object-fit:cover;display:block}
+.comic section{padding:0 5%;font-size:clamp(14px,2dvh,18px)}
+.comic p{line-height:1.6;margin:12px 0;font-size:inherit}
+.speech{justify-content:flex-start;border-radius:5px 18px 18px 18px;padding:10px;background:white;border:2px solid;line-height:1.5}
+.speech b{padding:2px 10px;background:#7852af;color:white;border-radius:14px;font-size:13px;white-space:nowrap}
+.turn{padding:15px 5%}
+.turn button:disabled{visibility:hidden}
+.turn small{letter-spacing:.1em}
+@media(prefers-reduced-motion:no-preference){
+ .frame img{animation:zoomIn 6s ease-out both}
+ .speech span{animation:say .7s steps(17) both}
+ @keyframes zoomIn{to{scale:1.06}}
+ @keyframes say{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+}
+@media(max-width:510px){
+ dialog.story{width:95vw}
+ .comic header{font-size:14px;padding:10px;gap:6px}
+ .comic button{font-size:12px;padding:6px 8px}
+ .frame img{aspect-ratio:1.5}
+ .turn{gap:3px}
+}
+@media(max-height:620px) and (orientation:landscape){
+ dialog.story{width:min(96vw,900px)}
+ .comic{grid-template-columns:52% 48%;grid-template-rows:auto 1fr auto}
+ .comic header{grid-column:span 2;padding:6px 12px}
+ .comic .frame{grid-row:2/4}
+ .frame img{height:100%;max-height:73dvh;aspect-ratio:auto}
+ .comic button{font-size:12px;padding:5px 7px}
+ .turn{padding:10px;gap:2px}
+ .speech{padding:6px}
+ .comic p{margin:7px 0}
+}

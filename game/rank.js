@@ -132,7 +132,7 @@ function rankedButtons(win,waiting){
  const next=level+1
  const unlocked=ranking.profile.unlocks&(1<<(next-1))
  return `<div class="rankActions">
- ${win&&level<4?(unlocked?`<button class="gold" ${lock} onclick="beginRace(this,${next})">下一关排位赛 · ${stages[next]}</button>`:`<button ${lock} onclick="start(${next})">普通挑战 · 通关解锁${stages[next]}排位</button>`):''}
+ ${win&&level<4?(unlocked?`<button class="gold" ${lock} onclick="beginRace(this,${next})">下一关排位赛 · ${stages[next]}</button>`:`<button ${lock} onclick="enterChapter(${next})">普通挑战 · 通关解锁${stages[next]}排位</button>`):''}
  <button ${lock} onclick="beginRace(this,${level})">再次挑战本关排位</button>
  <button class="boardLink" onclick="board(level)">返回风云榜</button></div><small id="rankWarn"></small>`
 }

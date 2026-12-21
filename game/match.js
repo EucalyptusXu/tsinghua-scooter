@@ -239,7 +239,7 @@ function finish(win,now=performance.now()){
    <div class="resultInfo">用时 ${(elapsed/1000).toFixed(2)} 秒 ${first?' · 已解锁本关风云榜':''}<div>${personal}</div><div id="rankStatus">${rankEscape(status.text)}</div></div>
    ${round?`<button id="checkRank" ${status.retry?'':'hidden'} onclick="round.recheck()">重新核对成绩</button>${rankedButtons(win,status.waiting)}`:night?nightButtons(win):`
    ${win?'<button class="boardLink" onclick="board()">查看风云榜 · 挑战排位</button>':''}
-   ${win&&level<4?`<button class="gold" onclick="start(${level+1})">下一关 · ${stages[level+1]} →</button>`:''}
+   ${win&&level<4?`<button class="gold" onclick="enterChapter(${level+1})">下一关 · ${stages[level+1]} →</button>`:''}
    <div class="line"><button onclick="garage()">换辆车</button><button class="${win&&level<4?'':'gold'}" onclick="start()">再玩一次</button></div>`}
    <p><button onclick="home()">返回首页</button></p>`)
  }
@@ -252,9 +252,11 @@ function finish(win,now=performance.now()){
  const anim=rider.animate(points.map(([u,v])=>({left:u*100/lot.cols+'%',top:v*100/lot.rows+'%'})),{duration:Math.min(2600,points.length*165),delay:480,fill:'forwards'})
  anim.onfinish=()=>{
    if(session!==token)return
-   if(firstDawn)discovery(3,'凌晨的清华园','已解锁 · 晚安奶蛙车','天亮了！去车库选它，陪你走下一程。',result,'彩蛋集齐')
-   else if(!wasReady&&moonReady())moonNotice(result)
-   else result()
+   const ending=night?7:6
+   const wrap=()=>!round&&!demoted&&(night||level===4)&&!wallet().stories?.[ending]?readStory(ending,result):result()
+   if(firstDawn)discovery(3,'凌晨的清华园','已解锁 · 晚安奶蛙车','天亮了！去车库选它，陪你走下一程。',wrap,'彩蛋集齐')
+   else if(!wasReady&&moonReady())moonNotice(wrap)
+   else wrap()
  }
 }
 function tick(){
@@ -283,7 +285,7 @@ function tick(){
  }
  requestAnimationFrame(tick)
 }
-modal.oncancel=e=>{e.preventDefault();if($('.discovery button'))$('.discovery button').click();else if(mode==='pause')resume();else if(mode==='market')exitMarket();else if(mode==='home')closeBox()}
+modal.oncancel=e=>{e.preventDefault();if(modal.classList.contains('story'))$('.skip').click();else if($('.discovery button'))$('.discovery button').click();else if(mode==='pause')resume();else if(mode==='market')exitMarket();else if(mode==='home')closeBox()}
 window.onkeydown=e=>{if(e.key==='Escape'&&mode==='play'){e.preventDefault();if(targeting)cancelTarget();else pause()}}
 window.onblur=pause
 document.onvisibilitychange=()=>{if(document.hidden)pause()}
