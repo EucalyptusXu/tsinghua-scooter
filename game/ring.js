@@ -135,7 +135,6 @@ function placeGates(){
    node.style.top=pt[1]*100/rows+'%'
  }
  mine.dataset.door=door
- mine.querySelector("b").firstChild.nodeValue=door+" · 我的车 "
  label.innerHTML='<span>'+arrow+'</span> '+out+'出口'
  if(dx)label.classList.add('sideExit')
  else if(dy===1)label.classList.add('southExit')

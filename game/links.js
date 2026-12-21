@@ -183,12 +183,12 @@ function parking(cols,rows,owner,dining=false,ring=false,layoutSeed,gate='南门
    const move=pair()
    if(!move)return null
    const [a,b]=move,model=cells[a],before=blockers()
-   if(!before)return {move,text:'冲分推荐 · 基础分 '+[100,120,150][link(a,b).length-2]}
+   if(!before)return {move,text:'这对能拿 '+[100,120,150][link(a,b).length-2]+' 分起'}
    cells[a]=cells[b]=null
    const after=blockers()
    cells[a]=cells[b]=model
    const text=!after?'消掉这对就能出发！':after<before?
-     '最少挡路车辆 '+before+' → '+after+' 辆':'先腾出连线空间，再找挡路的车'
+     '这对正好挡路！':'先消这对，腾点地方'
    return {move,text}
  }
  function shuffle(){

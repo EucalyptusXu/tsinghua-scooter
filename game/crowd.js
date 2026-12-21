@@ -136,10 +136,9 @@ function crowdRoad(before){
  if(!before&&road){
    crowd.safe=level===1?Infinity:t+10000
    crowd.base=t;warningOff();stopIncoming(t)
-   if(level===2||level===3)broadcast('出口已通 · 保护 10 秒，可立即离场',t)
  }else if(before&&!road){
    crowd.safe=0
-   broadcast('路线被堵住了，重新清路！',t)
+   broadcast('又堵上了！',t)
  }
  if(emptyLot())divertWave(t)
 }
@@ -259,10 +258,10 @@ function crowdTick(t){
  const quiet=Math.max(c.base,c.grace,c.safe,c.rest,c.freeze,c.immune,badgeEnd)
  const idle=Math.max(0,t-quiet)
  let text,percent=0
- if(emptyLot()||road&&level===1)text='安全离场'
+ if(emptyLot()||road&&level===1)text='路通啦'
  else if(badgeActive(t))text='名牌 '+left(badgeEnd)
  else if(c.wave)text='人潮入场'
- else if(t<c.safe)text='通路保护 '+left(c.safe)
+ else if(t<c.safe)text='保护 '+left(c.safe)
  else if(t<c.immune)text='免疫 '+left(c.immune)
  else if(t<c.freeze)text='冻结 '+left(c.freeze)
  else if(c.count>=c.max)text='人潮已结束'

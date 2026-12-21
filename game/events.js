@@ -14,8 +14,10 @@ function obstacleHTML(i){
  const kind=lot.closed.has(i)?challenge.closure.kind:lot.obstacles.get(i)
  return `<div class="outside barrier ${kind>4?'temporary':''}" title="${streets[kind]}"><svg viewBox="0 0 48 48" role="img" aria-label="${streets[kind]}">${symbols[kind]}</svg></div>`
 }
-function laneSummary(){
- return ['西门','楼间','东门'].map((zone,i)=>'西中东'[i]+(lot.blockers(zone)??'封')).join(' · ')
+function closedLane(){
+ if(!lot.dense||!lot.closed.size)return ''
+ const lane=['西门','楼间','东门'].find(zone=>lot.blockers(zone)==null)
+ return lane?lane.replace('门','边')+'封了，换条路！':''
 }
 function setupChallenge(){
  const {start,exit,dx,dy,variant}=lot
@@ -32,7 +34,7 @@ function setupChallenge(){
  $('.match').insertAdjacentHTML('beforeend','<div id="signal" role="status"></div>')
  $('#percent').setAttribute('aria-label','一键全景')
  $('#percent').title='一键全景'
- challenge={intro:lot.dense?((dy<0?'向北':'向南')+'出发 · 西 / 中 / 东显示各路挡车数'):['西翼出发 · 东北出口','东翼出发 · 西南出口','楼间出发 · 东侧出口','楼间出发 · 西侧出口'][variant],safe:0,next:4500,queue:[],warning:null,closure:null,frog:false}
+ challenge={intro:lot.dense?(dy<0?'出口在北边！':'出口在南边！'):['西翼出发 · 东北出口','东翼出发 · 西南出口','楼间出发 · 东侧出口','楼间出发 · 西侧出口'][variant],safe:0,next:4500,queue:[],warning:null,closure:null,frog:false}
 }
 function centerMap(x,y,factor){
  resizeBoard(factor)
@@ -60,10 +62,8 @@ function roadChanged(before){
    challenge.secondWave=false
    challenge.warning=null
    resetTraffic();resetMove()
-   message('路通啦！保护 10 秒，可立即离场',2500)
  }else if(before&&!road){
    challenge.safe=0
-   message('出口又被堵住了，继续清路！',2800)
  }
 }
 function temporaryBlock(kind,clock){
@@ -110,7 +110,7 @@ function challengeTick(clock){
  const left=Math.ceil((s.safe-clock)/1000)
  const protectedRoad=road&&left>0
  if(emptyLot()){
-   notice.textContent='全场清空 · 安全离场'
+   notice.textContent=''
    return
  }
  if(crowd?.wave){
@@ -145,5 +145,5 @@ function challengeTick(clock){
  }
  const alert=s.warning?s.warning.name+(clock>=s.warning.at?' · 等待人潮散去':' · '+Math.ceil((s.warning.at-clock)/1000)+' 秒后'):''
  const timer=s.closure?streets[s.closure.kind]+' · '+Math.ceil((s.closure.end-clock)/1000)+' 秒':''
- notice.textContent=[road?(left>0?'保护 '+left+' 秒':'可离场 · 可能再堵'):'',alert||timer].filter(Boolean).join('  |  ')
+ notice.textContent=[road&&left<=0?'小心再堵':'',alert||timer].filter(Boolean).join('  |  ')
 }

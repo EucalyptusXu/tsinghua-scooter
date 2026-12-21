@@ -95,7 +95,6 @@ dialog:has(.fullArt){width:min(98vw,145dvh);max-width:98vw;padding:6px;border-ra
  .garage .models button{font-size:12px;padding:2px}
  .garage .models.frogs svg{height:clamp(38px,7dvh,56px)}
  .garage .families{margin-top:4px}
- .garage .tourNote{font-size:11px;margin:3px 0}
 }
 @media (orientation:landscape) and (max-height:540px){
  .garage .showroom{display:grid;grid-template-columns:32% minmax(0,1fr);margin:4px 0;gap:10px}

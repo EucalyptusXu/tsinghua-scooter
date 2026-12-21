@@ -51,7 +51,7 @@ with sync_playwright() as p:
  t.click('.skip')
  assert t.locator('.darkBay').count()
  t.click('[aria-label="暂停"]')
- assert "骑车回寝" in t.inner_text("dialog") and "开出去上课" not in t.inner_text("dialog")
+ assert t.inner_text("dialog").strip()=="暂停中" and "骑车回寝" in t.text_content("#leave")
  t.click("dialog .gold")
  t.screenshot(path='work/night.jpg')
  print('night opened')

@@ -35,11 +35,10 @@ function showroom(){
  const m=car[0],frog=isFrog(m)
  const family=[...frogs,...(book().away?[17]:[]),...(book().dawn?[18]:[])]
  const group=frog?family:[1,2,3,4]
- const hint='我的车不参与配对。点两辆同款车，最多拐两次。'
  return `<div class="showroom"><div class="preview"><h2>${models[m][0]}</h2><small>${models[m][1]}</small>${bike(car)}<div class="plate">尾号 ${plate}</div></div>
  <div class="catalog"><div class="families">
  <button aria-pressed="${frog}" onclick="choose(lastFrog)">奶蛙系列 · ${family.length}</button>
  <button aria-pressed="${!frog}" onclick="choose(lastOther)">其他车型 · 4</button></div>
  <div class="models ${frog?'frogs':'others'}">${group.map(i=>`<button aria-pressed="${i===m}" onclick="choose(${i})">${bike([i,0])}${models[i][0]}</button>`).join('')}</div>
- <small>${hint}</small></div></div>`
+ </div></div>`
 }

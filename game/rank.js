@@ -26,7 +26,7 @@ function portrait(i){
 function rankFrame(content){
  mode='rank';closeBox()
  main.innerHTML=`<section class="rankScreen"><div class="honor">
- <div class="rhead"><button onclick="home()">‹ 首页</button><div class="honorTitle"><h2>清华园风云榜</h2><span>四关通关总榜</span></div><button onclick="editIdentity()" ${ranking?'':'disabled'}>我的身份</button></div>${content}</div></section>`
+ <div class="rhead"><button onclick="home()">‹ 首页</button><div class="honorTitle"><h2>清华园风云榜</h2><span>四关总榜</span></div><button onclick="editIdentity()" ${ranking?'':'disabled'}>我的身份</button></div>${content}</div></section>`
 }
 async function board(hard=difficult,k=metric){
  const seq=++rankRequest
@@ -59,14 +59,14 @@ function renderRank(){
  const record=values=>Object.keys(categories).map(k=>`<span>${categories[k]}<b>${displayMetric(k,values[k])}</b></span>`).join('')
  rankFrame(`<div class="rtabs">${tabs}</div>
  <div class="rtabs medals">${Object.entries(categories).map(([k,name])=>`<button aria-pressed="${metric===k}" onclick="board(rankHard,'${k}')">${name}</button>`).join('')}</div>
- <div class="rbar"><small>四关总榜 · ${rows.length} 人通关</small><button onclick="board(rankHard)">刷新</button></div>
+ <div class="rbar"><small>${rows.length} 人通关</small><button onclick="board(rankHard)">刷新</button></div>
  <div class="podium">${podium}</div>
  <div class="rlist">${list||'还没有人连过四关，来争第一名吧！'}</div>
  <div class="myLine">${mine<0?'我 · 还未上榜':'我 · 第 '+(mine+1)+' 名　'+displayMetric(metric,rows[mine][metric])} ${mine>0?' · '+(gap?'距上一名 '+displayMetric(metric,gap):tie):''}</div>
  <details><summary>我的纪录与上榜规则</summary><h4>${rankHard?'困难':'普通'} · 四关个人最佳</h4><div class="records">${record(records)}</div>
- <p>同一难度从宿舍连续通关四关才自动上传。中途失败、重玩、回首页或刷新会中断挑战。每关可用一件道具。总用时只算游玩时间，积分和消除对数相加，连击取四关最高。每人每项保留历次最佳。时间相同看消除数，积分相同看用时，连击相同看积分，消除数相同看用时。仍相同则先提交者优先。</p>
+ <p>选同一难度，从宿舍连过四关，成绩就会自动公开。中途失败、重玩、回首页或刷新会中断挑战。每关可用一件道具。总用时只算游玩时间，积分和消除对数相加，连击取四关最高。每人每项保留历次最佳。时间相同看消除数，积分相同看用时，连击相同看积分，消除数相同看用时。仍相同则先提交者优先。</p>
  <p>本机身份 · ${p.id?'骑士 '+p.id:'首次挑战时生成编号'}。昵称可改，换设备或清除网站数据后无法自动找回。</p></details>
- <div class="entry"><small>每关任选一件道具 · 连过四关自动上榜</small>
+ <div class="entry"><small>从宿舍连过四关，成绩自动公开</small>
  <button class="gold" onclick="level=1;chooseDifficulty(rankHard)">挑战${rankHard?'困难':'普通'}四关</button></div>
  <div id="rankWarn" role="status">${rankEscape(ranking.pending)}</div>`)
 }
@@ -105,7 +105,7 @@ function openTourStage(){
    const run={hard,stages:[],ticket:null}
    tour=run
    run.ticket=rankApi('tourStart',{hard}).catch(()=>{
-     if(run===tour&&mode==='play')message('网络异常 · 本次四关挑战无法上榜',4500)
+     if(run===tour&&mode==='play')message('没连上排行榜，这局不能上榜',4500)
      return null
    })
  }else if(!carryTour||!tour||tour.hard!==lot.hard||tour.stages.length!==level-1)tour=null
@@ -180,7 +180,7 @@ function finishTour(win,time){
  if(night)return info
  if(!win||!trace||!tour){
    trace=tour=null
-   info.text=win?'单关练习 · 从宿舍连过四关可上榜':'挑战中断 · 回到宿舍可重新挑战四关'
+   info.text=win?'这次是练习，从宿舍连过四关才能上榜。':''
    return info
  }
  tourDelta()
@@ -192,7 +192,7 @@ function finishTour(win,time){
  trace=null
  const run=tour,game=session
  if(level<4){
-   info.text='四关挑战 '+level+'/4 · 点下一关继续'
+   info.text='已过 '+level+' / 4 关'
    return info
  }
  tour=null
@@ -200,9 +200,9 @@ function finishTour(win,time){
    info.text=text
    if(game===session&&mode==='result'&&$('#rankStatus'))$('#rankStatus').textContent=text
  }
- status('四关通关！正在同步…')
+ status('四关全过啦！正在同步…')
  run.ticket.then(async ticket=>{
-   if(!ticket)return status('未同步 · 开局时未取得联网凭证')
+   if(!ticket)return status('开局时没连上排行榜，成绩未同步')
    const data={token:ticket.token,hard:run.hard,stages:run.stages}
    try{localStorage.setItem(pendingKey+ticket.token,JSON.stringify(data))}catch{}
    try{

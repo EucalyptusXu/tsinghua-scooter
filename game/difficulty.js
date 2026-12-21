@@ -10,12 +10,10 @@ function chooseDifficulty(on){
  history.replaceState(history.state,'',url)
  garage()
 }
-function difficultyControls(n){
- const [count,seconds]=(difficult?hardLevels:normalLevels)[n]
+function difficultyControls(){
  return `<div class="dOptions" role="group" aria-label="难度">
  <button aria-pressed="${!difficult}" onclick="chooseDifficulty(false)">普通</button>
- <button aria-pressed="${difficult}" onclick="chooseDifficulty(true)">困难</button></div>
- <small class="dInfo">${stages[n]} · ${count} 辆 · ${seconds} 秒 · 打通出口即可过关</small>`
+ <button aria-pressed="${difficult}" onclick="chooseDifficulty(true)">困难</button></div>`
 }
 function hardParking(n,portrait,owner,gate='南门'){
  const dims=[null,[[12,6],[6,12]],[[14,11],[12,14]],[[18,16],[14,20]],[[16,18],[16,18]]]

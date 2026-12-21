@@ -27,7 +27,7 @@ function start(stage=level,match=null,moon=false){
  <div id="world"></div>
  <div id="board">
  ${twin?twinArt():ring?ringArt():dining?'<div class="hall"></div><div id="traffic"></div>':''}
- <div id="mine" style="--depth:${lot.depth};left:${(start%cols+.5)*100/cols}%">${student(0)}${bike(car)}<b>我的车 <span id="rescue"></span></b></div>
+ <div id="mine" style="--depth:${lot.depth};left:${(start%cols+.5)*100/cols}%">${student(0)}${bike(car)}<b><span id="rescue"></span></b></div>
  <div id="exit" style="left:${(exit%cols+.5)*100/cols}%"><span>${ring?"↑":"↓"}</span> 出口</div>
  <svg class="wires" viewBox="0 0 ${cols*100} ${rows*100}" preserveAspectRatio="none"><polyline id="escapePath"/></svg>
  <div id="tiles"></div>
@@ -38,7 +38,7 @@ function start(stage=level,match=null,moon=false){
  <div id="raceEvent"></div><footer><div class="tools"><button onclick="market()"><img src="goods/store.svg" alt="">商店</button><button onclick="market('bag')"><img src="goods/bag.svg" alt="">背包</button></div>
  ${ring?'<canvas id="mini" width="240" height="176" aria-label="关卡小地图，点门区定位，点中心复位" onclick="focusGate(event)"></canvas>':''}
  ${ring?'<button id="locate" onclick="focusCar()" aria-label="放大并定位我的车">⊕ 定位我的车<span></span></button>':''}
- <button id="leave" class="gold" hidden onclick="leaveForClass()">开出去上课 →</button>
+ <button id="leave" class="gold" hidden onclick="leaveForClass()">${['','开出去上课','回去午睡','骑去李兆基','骑车回寝'][level]} →</button>
  <div class="magnify"><button aria-label="缩小" onclick="resizeBoard(zoom/1.25)">−</button><button onclick="resizeBoard(1)" id="percent">100%</button><button aria-label="放大" onclick="resizeBoard(zoom*1.25)">＋</button></div></footer></section>`
  if(lot.hard&&!ring&&start%cols>=cols/2)$('#mine').classList.add('fromRight')
  if(twin)setupChallenge()
@@ -60,7 +60,8 @@ function start(stage=level,match=null,moon=false){
  }
  startAt=performance.now()
  until=startAt+duration*1000
- message(night?'先消除灯下的车，让灯光照亮归途':twin?challenge.intro:ring?'从'+lot.zone(start)+'出发，绕楼去'+lot.zone(exit):dining?'饭点到了！留意进出的同学':'从两端清路，同款连线最多拐两次',3800)
+ frogTalk()
+ message(night?'先消除灯下的车，让灯光照亮归途':twin?challenge.intro:ring?'从'+lot.zone(start)+'出发，绕楼去'+lot.zone(exit):dining?'饭点到了，小心有人来停车！':'点两辆同款车，帮我开条路！',3800)
  ping()
 }
 function cell(i){return $('#tiles').children[i]}
@@ -80,6 +81,25 @@ function message(text,ms=1700){
  notice=setTimeout(()=>{if($('#message'))$('#message').textContent=''},ms)
 }
 function xy(i){return [(i%lot.cols+.5)*100,(Math.floor(i/lot.cols)+.5)*100]}
+// Speech follows the gameplay clock, including pauses, shops and discoveries.
+const frogLines=[
+ ['月亮也没睡呀。','嘘，别吵醒室友。','天快亮啦！','快回寝！'],
+ ['全校的车都在这？','我就眯了五分钟…','铃要响了！','早八快迟到了！'],
+ ['都来抢鸡腿啦？','还能睡半小时吗？','午休快没啦！','午觉泡汤啦！'],
+ ['车都绕楼一圈了！','谁把我夹中间了？','组会要开始了！','组长又催啦！'],
+ ['两栋楼，没条缝？','要不咱俩飞过去？','室友催我啦！','快！我要睡了！']
+]
+function frogTalk(now=performance.now()){
+ const left=until-now
+ const phase=left<=10000?3:left<=25000?2:left<=(until-startAt)/2?1:0
+ const line=road?(night?'回寝喽！':'路通啦，走！'):lot.detour||frogLines[night?0:level][phase]
+ const bubble=$('#rescue')
+ if(bubble.textContent!==line){
+   bubble.textContent=line
+   if(lot.ring)$('#locate span').textContent=line
+ }
+ bubble.classList.toggle('ready',!!road)
+}
 function update(){
  tourDelta()
  if(level===1)tuckFrog()
@@ -93,9 +113,8 @@ function update(){
  if(lot.ring){if(road&&!lot.twin)resetMove();drawMini()}
  $('#leave').hidden=!road
  if(lot.ring)$('#locate').hidden=!!road
- $('#rescue').textContent=road?'✓ 出口已通':lot.dense?laneSummary():'最少挡 '+lot.blockers()+' 辆'
- if(lot.ring && !road)$("#locate span").textContent=(lot.twin?"":lot.gate+" · ")+$("#rescue").textContent
- $('#rescue').classList.toggle('ready',!!road)
+ lot.detour=closedLane()
+ frogTalk()
  $('#exit').classList.toggle('ready',!!road)
  const route=road?[lot.origin.map(n=>100*n),...road.map(xy),lot.destination.map(n=>100*n)]:[]
  $('#escapePath').setAttribute('points',route.join(' '))
@@ -123,7 +142,7 @@ function pick(i){
  if(!path){
    selected=i;cell(i).classList.add('chosen')
    if(a!==null){
-     message(lot.cells[a]===lot.cells[i]?'被挡住啦，先消除中间的车':'款式不同，已选中后一辆')
+     message(lot.cells[a]===lot.cells[i]?'连不上，先挪开挡路的车吧':'这两辆不一样哦')
      for(const k of [a,i]){
        cell(k).querySelector('svg').animate([0,-5,5,-4,4,0].map(x=>({translate:x+'px 0',filter:x?'drop-shadow(0 0 5px #e42c28)':'none'})),310)
      }
@@ -146,13 +165,12 @@ function pick(i){
  }
  if(!night)comboTraffic(now-startAt)
  afterMatch(model,a,i)
- const wasOpen=!!road
  const rescued=recover()
  update()
- if(emptyLot()){message('全部清空！点「开出去上课」离场');return}
+ if(emptyLot()){message('清空啦！');return}
  if(rescued)return
- if(road&&!wasOpen)message(lot.ring?'路通啦！出发或继续冲分':'路通啦！可以出发，也可以继续冲分',3000)
- else message((lot.ring&&lot.zone(a)!==lot.zone(i)?'跨区 · ':'')+['直连','一拐','两拐'][turns]+' +'+gain+' 分')
+ if(!road&&lot.ring&&lot.zone(a)!==lot.zone(i))message('跨区连上啦！')
+ else if(!road)message('')
 }
 function effect(path,gain){
  celebrate(combo)
@@ -181,8 +199,10 @@ function effect(path,gain){
 function pause(){
  if(!live())return
  mode='pause';paused=performance.now()
- show(`<h2>${lot.hard?"困难 · ":""}暂停中</h2><p>同款车沿空格横竖连线，最多拐两次。<br>出路可以任意转弯。${lot.dense?"<br>西、中、东分别是西侧、楼间和东侧路线。数字表示各路线最少还挡几辆车，封表示暂时不通。<br>":""}路通后点「${night?"骑车回寝":"开出去上课"}」<br>${night?"消除亮灯区的同款车，点亮相邻车位。":level>1?"保护 10 秒，之后可能再堵。到时须有路才能离场。":"或继续冲分，时间到会自动出发。"}</p>
- <div class="line"><button onclick="home()">回首页</button><button class="gold" onclick="resume()">继续游戏</button></div>`)
+ show(`<section class="pausedGame"><h2>暂停中</h2>
+ <div class="line"><button aria-label="返回首页" onclick="home()">${icon('home')}</button>
+ <button class="gold" aria-label="继续游戏" autofocus onclick="resume()">${icon('play')}</button></div></section>`)
+ $('.pausedGame .gold').focus()
 }
 function resume(){
  const dt=performance.now()-paused
@@ -197,6 +217,7 @@ function finish(win,now=performance.now()){
  if(modal.open&&$('.mixer'))closeBox()
  const elapsed=Math.min(until-startAt,Math.floor(now-startAt))
 
+ const fullRun=win&&level===4&&tour?.stages.length===3&&!!trace
  const status=finishTour(win,Math.max(1,Math.round(elapsed)))
  $('#leave').hidden=true
  unselect()
@@ -220,7 +241,7 @@ function finish(win,now=performance.now()){
  const result=()=>{
    if(session!==token)return
    show(`<h2>${lot.hard?'困难 · ':''}${win?'小电驴得救啦！':'时间到了'}</h2><div style="width:138px;margin:auto">${bike(car)}</div>
-   <p>${night?(win?'天亮了，清华园早安！':'再试试点亮回家的路吧。'):win?(lot.twin?'四关挑战完成！出发去上课！':lot.ring?'六教通关，下一站李兆基大楼！':lot.dining?'食堂通关，出发去六教！':'宿舍通关，去紫荆食堂吧！'):'出口未通，再试一次吧！'}</p>
+   <p>${night?(win?'天亮了，清华园早安！':'再试试点亮回家的路吧。'):win?(lot.twin?(fullRun?'四关全过啦！回寝睡觉！':'终于能回寝啦！'):lot.ring?'下一站，李兆基大楼！':lot.dining?'午觉保住了！':'还好，赶得上早八！'):'出口未通，再试一次吧！'}</p>
    <h2>${score} 分</h2><p>消除 ${pairs} 对 · 最高 ${best} 连击</p>${receipt}
    <div class="resultInfo">用时 ${(elapsed/1000).toFixed(2)} 秒 <div>${personal}</div><div id="rankStatus">${rankEscape(status.text)}</div></div>
    ${night?nightButtons(win):`
@@ -248,6 +269,7 @@ function finish(win,now=performance.now()){
 function tick(){
  if(live()){
    const now=performance.now(),left=Math.ceil((until-now)/1000)
+   frogTalk(now)
    $('#time').textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0')
    $('#time').style.color=left<=10?'#c23541':''
    const ratio=Math.max(0,1-(now-chainAt)/3000)

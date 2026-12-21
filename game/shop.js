@@ -71,7 +71,7 @@ function market(tab='shop',note=''){
  show(`<img class="counter" src="goods/counter.webp" alt="奶蛙店长在校园小卖部递出汽水"><div class="shopHead"><h2>清华园小卖部</h2><b>积分 ${fmt(w.balance)}</b><button onclick="exitMarket()" aria-label="关闭">×</button></div>
  <div class="tabs">${['小卖部','我的背包','积分规则'].map((s,i)=>`<button aria-pressed="${tab===['shop','bag','rules'][i]}" onclick="market('${['shop','bag','rules'][i]}')">${s}</button>`).join('')}</div>
  <div class="shopNote" role="status">${note||(bag?'每关四选一，只能使用一次。下一关恢复额度。':'奶蛙店长 · 今天也要顺利骑车去上课哦！')}${fallback?' · 仅本页保存':''}</div>${panel}
- <button class="backGame" onclick="exitMarket()">${marketFrom==='play'?'已暂停 · 返回游戏':'返回首页'}</button>`)
+ <button class="backGame" onclick="exitMarket()">${marketFrom==='play'?'返回游戏':'返回首页'}</button>`)
  modal.scrollTop=0
 }
 function exitMarket(){
@@ -116,11 +116,11 @@ function activate(i){
    badgeEnd=performance.now()-startAt+30000
    protectParking(playClock())
    $('#permit').hidden=false
-   message('学生会正在管理停车，请稍后再来！',2300)
+   message('名牌亮了，30 秒内没人来停车！',2300)
  }else{
    resetMove();tourShuffle(true);paint()
    $('#tiles').animate([{opacity:.3,translate:'0 -10px'},{opacity:1,translate:'0 0'}],420)
-   message('管车阿姨 · 已重新排好车辆！')
+   message('阿姨把车重新排好啦！')
    ping(1250,.22)
  }
  update();ping(830)
