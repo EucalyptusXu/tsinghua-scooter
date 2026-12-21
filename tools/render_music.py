@@ -28,17 +28,6 @@ def soft_bass(out,notes,beat,gain=.088):
   idx=(round(pos*R)+np.arange(len(t)))%len(out)
   out[idx]+=wave[:,None]*gain*vel/86
 
-def felt_kick(out,hits):
- # A felt beater with no sampled click. Integrate a gentle 98 to 68 Hz glide.
- t=np.arange(round(.28*R))/R
- phase=2*np.pi*(68*t+30*.037*(1-np.exp(-t/.037)))
- envelope=np.sin(np.minimum(t/.016,1)*np.pi/2)**2*np.exp(-19*t)
- envelope*=np.minimum(1,(.28-t)/.025)**2
- wave=np.sin(phase)*envelope
- for pos,vel in hits:
-  idx=(round(pos*R)+np.arange(len(t)))%len(out)
-  out[idx]+=wave[:,None]*.063*vel/64
-
 def render(game):
  syn=ptr(L.new_fluid_synth,settings)
  assert L.fluid_synth_sfload(syn,b'/usr/share/sounds/sf2/TimGM6mb.sf2',1)>=0
@@ -51,14 +40,13 @@ def render(game):
  bars=''.join(sections)
  events=[]
  bass_notes=[]
- kicks=[]
  def note(c,key,pos,dur,v):
   t=(bar*4+pos)*beat
-  if not game and c==9:
-   if key==36:
-    kicks.append((t,v+rng.randrange(-3,4)))
-    return
-   if key in (37,42,46):v=round(v*.74)
+  # Keep the home arrangement entirely free of percussion and bass pulses.
+  if not game:
+   if c in (9,3,7):return
+   if c in (4,5):c=1;key-=12
+   if c==2:v=round(v*.65)
   if c==3:
    bass_notes.append((t,key,dur,v+rng.randrange(-3,4)))
    return
@@ -118,12 +106,17 @@ def render(game):
   out*=.102/np.sqrt(np.mean(out**2))
   soft_bass(out,bass_notes,beat)
  else:
-  out*=.094/np.sqrt(np.mean(out**2))
-  soft_bass(out,bass_notes,beat,gain=.116)
-  felt_kick(out,kicks)
+  # Smooth the piano attack with a circular low-pass to preserve loop tails.
+  freqs=np.fft.rfftfreq(length,1/R)
+  for side in out.T:
+   side[:]=np.fft.irfft(np.fft.rfft(side)/np.sqrt(1+(freqs/2050)**6),n=length)
+  out*=.079/np.sqrt(np.mean(out**2))
  out=np.tanh(out)*.92
  name='play' if game else 'home'
  print(name,len(out)/R,np.max(abs(out)))
  subprocess.run(['ffmpeg','-y','-loglevel','error','-f','f32le','-ar',str(R),'-ac','2','-i','-','-ar','24000','-b:a','56k','game/music/'+name+'.mp3'],input=out.tobytes(),check=True)
  L.delete_fluid_synth(syn)
-for game in [False,True]:render(game)
+if __name__=='__main__':
+ import sys
+ render(False)
+ if '--home-only' not in sys.argv:render(True)

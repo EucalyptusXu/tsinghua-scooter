@@ -148,9 +148,9 @@ const soundtrack=(()=>{
    g.gain.exponentialRampToValueAtTime(.0001,t+duration)
    o.connect(g).connect(channels.fx.node);o.start(t);o.stop(t+duration+.01)
  }
- // Two glass blocks resonate together. Upper modes die away before the body.
- // Keep each mode stationary in pitch and cap the bright partials on long runs.
- const pitches=[523.25,587.33,659.25,783.99,880]
+ // A cluster of short rising bubbles. Higher combos change the rhythm,
+ // without raising the peak level or stacking glass-like partials.
+ const pitches=[392,440,494,523,587]
  const accents={
    5:[0,2],8:[2,1,3],10:[0,2,3,4],15:[4,3,1,2,3],20:[0,2,3,4,2,3]
  }
@@ -159,35 +159,32 @@ const soundtrack=(()=>{
  }
  function clear(n){
    if(!sound||!volume(channels.fx)||!bus||document.hidden)return
-   const f=pitches[(n-1)%5]
-   const at=ctx.currentTime
-   function mode(hz,amplitude,decay,delay=0){
-     const o=ctx.createOscillator(),g=ctx.createGain()
-     const t=at+delay,attack=hz>1400 ? .0018 : .003
-     o.frequency.value=hz
-     g.gain.setValueAtTime(0,t)
-     g.gain.linearRampToValueAtTime(amplitude*1.62,t+attack)
-     g.gain.exponentialRampToValueAtTime(.00005,t+decay)
-     o.connect(g).connect(channels.fx.node)
-     o.start(t);o.stop(t+decay+.005)
+   const f=pitches[(n-1)%5],at=ctx.currentTime
+   function bubble(hz,delay,level,duration){
+     const t=at+delay
+     for(const harmonic of [1,2]){
+       const o=ctx.createOscillator(),g=ctx.createGain()
+       const a=level*(harmonic===1?1:.11),d=duration/harmonic
+       o.frequency.setValueAtTime(hz*.73*harmonic,t)
+       o.frequency.exponentialRampToValueAtTime(hz*harmonic,t+.019)
+       o.frequency.exponentialRampToValueAtTime(hz*1.32*harmonic,t+.058)
+       g.gain.setValueAtTime(0,t)
+       g.gain.linearRampToValueAtTime(a,t+.008)
+       g.gain.exponentialRampToValueAtTime(a*.36,t+d*.45)
+       g.gain.exponentialRampToValueAtTime(.00005,t+d)
+       o.connect(g).connect(channels.fx.node)
+       o.start(t);o.stop(t+d+.003)
+     }
    }
-   // A short, dry contact followed by the smaller block, seven ms later.
-   mode(f,.174,.41)
-   mode(f*2.37,.047,.116)
-   mode(f*3.51,.019,.052)
-   mode(f*1.498,.103,.32,.007)
-   mode(f*2.83,.022,.098,.007)
-   mode(f*.5,.075,.15,.002)
-   if(n>=3)mode(f*1.498,.039,.17,.047)
-   if(n>=6)mode(f*.75,.049,.24,.084)
-   if(n>=11)mode(f*.5,.045,.24,.133)
-   if(n>=16)mode(f,.029,.21,.178)
+   bubble(f*.82,0,.144,.081)
+   bubble(f,.036,.183,.108)
+   bubble(f*1.16,.091,.106,.092)
+   if(n>=3)bubble(f*.93,.131,.079,.082)
+   if(n>=6)bubble(f*1.13,.173,.075,.09)
+   if(n>=11)bubble(f*.79,.212,.064,.081)
+   if(n>=16)bubble(f,.251,.06,.078)
    const motif=accents[n]||(n>20&&n%5===0?accents[n%10?15:20]:null)
-   if(motif)motif.forEach((key,i)=>{
-     const delay=.091+.069*i
-     mode(pitches[key],.063,.29,delay)
-     mode(pitches[key]*1.498,.021,.18,delay+.007)
-   })
+   if(motif)motif.forEach((key,i)=>bubble(pitches[key],.186+.041*Math.min(3,Math.floor(n/5)-1)+.065*i,.085,.105))
  }
  return {scene,settings,symbol,clear,
    tone(...args){if(!channels.fx.only)tone(...args)},

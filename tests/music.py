@@ -45,7 +45,7 @@ with sync_playwright() as p:
     t.fill('#vol-fx','73')
     t.fill('#vol-music','32')
     t.tap('[data-channel="music"]')
-    for count in [6,7,11,14,16,19,22]:
+    for count in [6,8,12,16,18,22,26]:
         before=ev('notes')
         t.tap('#sample')
         assert ev('notes')-before==count,(count,ev('notes')-before)
