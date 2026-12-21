@@ -10,4 +10,4 @@ const rules=read('game/links.js')+'\n'+read('game/race.js').replace(/ const \{pa
 mkdirSync('dist/server',{recursive:true})
 cpSync('.openai/hosting.json','dist/.openai/hosting.json')
 cpSync('hosting/drizzle','dist/drizzle',{recursive:true})
-writeFileSync('dist/server/index.js',rules+'\n'+read('hosting/worker.js')+'\nconst files='+JSON.stringify(files))
+writeFileSync('dist/server/index.js',rules+'\n'+read('hosting/ranking.cjs')+'\n'+read('hosting/worker.js')+'\nconst files='+JSON.stringify(files))

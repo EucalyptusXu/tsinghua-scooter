@@ -18,7 +18,7 @@ async function rankApi(action,params={}){
  const r=await fetch('/api/rank',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,key:identityKey,unlocked,...params}),signal:AbortSignal.timeout(10000)})
  if(!r.headers.get('content-type')?.includes('application/json'))throw Error('暂时连不上榜单，请稍后刷新')
  const result=await r.json()
- if(!r.ok)throw Error(result.error)
+ if(!r.ok)throw Object.assign(Error(result.error),{rejected:r.status===400&&result.error!=='请求失败，请重试'})
  return result
 }
 function portrait(i){
@@ -44,7 +44,7 @@ function rankFrame(content){
 async function board(stage=level,k=metric,period){
  const seq=++rankRequest
  rankLevel=stage;metric=k
- if(mode!=='rank')rankFrame('<p>正在读取本周成绩…</p>')
+ rankFrame('<p role="status">正在读取成绩…</p>')
  try{
    const data=await rankApi('board',{level:stage,metric:k,period})
    if(seq!==rankRequest||mode!=='rank')return
@@ -86,7 +86,7 @@ function renderRank(){
 function editIdentity(){
  ++rankRequest
  const {profile:p,earned}=ranking
- const ride=p.ride??car[0]
+ const ride=p.ride??(car[0]>16?0:car[0])
  rankFrame(`<form class="identity" onsubmit="saveIdentity(event)"><h3>我的校园身份</h3><small>昵称、学院和排位成绩将在榜单公开。建议使用化名，学院可留空。</small>
  <div class="fields"><label>昵称<input name="nickname" required maxlength="12" placeholder="2～12 个字" value="${rankEscape(p.name)}"></label>
  <label>学院 · 选填<input name="school" maxlength="24" placeholder="可留空" value="${rankEscape(p.school)}"></label></div>
@@ -104,12 +104,13 @@ async function saveIdentity(e){
    if(mode==='rank')await board(rankLevel)
  }catch(e){if($('#rankWarn'))$('#rankWarn').textContent=e.message}
 }
-async function beginRace(btn){
+async function beginRace(btn,n=rankLevel){
  btn.disabled=true
- const n=rankLevel,seq=++rankRequest
+ const origin=mode,seq=++rankRequest
  try{
    const info=await rankApi('begin',{level:n})
-   if(seq!==rankRequest||mode!=='rank')return
+   if(seq!==rankRequest||mode!==origin)return
+   rankLevel=n
    car=[ranking.profile.ride,0]
    start(n,{...info,engine:weeklyRace(n,info.week),log:[]})
  }catch(e){btn.disabled=false;if($('#rankWarn'))$('#rankWarn').textContent=e.message}
@@ -126,19 +127,58 @@ function syncRace(t){
    update();message(notice)
  }
 }
+function rankedButtons(win){
+ const next=level+1
+ const unlocked=ranking.profile.unlocks&(1<<(next-1))
+ return `<div class="rankActions">
+ ${win&&level<4?(unlocked?`<button class="gold" onclick="beginRace(this,${next})">下一关排位赛 · ${stages[next]}</button>`:`<button onclick="start(${next})">普通挑战 · 通关解锁${stages[next]}排位</button>`):''}
+ <button onclick="beginRace(this,${level})">再次挑战本关排位</button>
+ <button class="boardLink" onclick="board(level)">返回风云榜</button></div><small id="rankWarn"></small>`
+}
 function raceResult(win,time){
  const info={text:demoted?'本局已转普通模式，不计排名':''}
  if(!win||!round)return info
- const token=session
+ const game=session, payload={level,token:round.token,log:round.log,time}
  info.text='正在校验排位成绩…'
- rankApi('finish',{level,token:round.token,log:round.log,time}).then(({ranks,before})=>{
-   info.text='本周最佳名次 · '+Object.values(categories).map((s,i)=>s+' #'+ranks[i]+(before[i]>ranks[i]?' ↑'+(before[i]-ranks[i]):'')).join('　')
- }).catch(e=>{info.text='未上榜 · '+e.message}).finally(()=>{
-   if(session===token&&$('#rankStatus'))$('#rankStatus').textContent=info.text
- })
+ function status(text){
+   info.text=text
+   if(session===game&&mode==='result'&&$('#rankStatus'))$('#rankStatus').textContent=text
+ }
+ async function send(){
+   if(info.sending)return
+   info.sending=true
+   try{
+     let result
+     for(let i=0;i<3&&!result;i++){
+       try{
+         if(i){
+           status('正在确认成绩…')
+           await new Promise(resolve=>setTimeout(resolve,450*i))
+           const found=await rankApi('receipt',{level:payload.level,token:payload.token})
+           if(!found.pending){result=found;break}
+         }
+         result=await rankApi('finish',payload)
+       }catch(e){
+         if(e.rejected&&!i){status('未上榜 · '+e.message);return}
+       }
+     }
+     if(!result){
+       status('暂时无法确认，请联网后核对成绩')
+       info.retry=true
+       if(session===game&&$('#checkRank'))$('#checkRank').hidden=false
+       return
+     }
+     info.retry=false
+     if(session===game&&$('#checkRank'))$('#checkRank').hidden=true
+     const {ranks,before,records}=result
+     status('本周最佳名次 · '+Object.values(categories).map((s,i)=>s+' #'+ranks[i]+(before[i]>ranks[i]?' ↑'+(before[i]-ranks[i]):'')).join('　')+
+       '\n个人历史最佳 · '+Object.keys(categories).map(k=>displayMetric(k,records[k])).join(' / '))
+   }finally{info.sending=false}
+ }
+ round.recheck=send
+ send()
  return info
 }
-// Ordinary tool-assisted results stay on this browser, separate from the weekly table.
 function personalBest(elapsed){
  const w=wallet()
  const group=lot.hard?'hard':'ordinary'

@@ -15,10 +15,11 @@ const models=[
  ['秋叶奶蛙','焦糖棕 · 坐在落叶里'],
  ['无能为力蛙','香芋紫 · 扶额红胸牌'],
  ['圣诞奶蛙','莓果红 · 圣诞帽和围巾'],
- ['害羞奶蛙','樱花粉 · 脸红冒爱心']
+ ['害羞奶蛙','樱花粉 · 脸红冒爱心'],
+ ['生气奶蛙','奇遇限定 · 红焰围巾'],['晚安奶蛙','奇遇限定 · 星空睡帽']
 ]
 const frogs=[0,9,10,11,12,13,14,15,16]
-const isFrog=m=>frogs.includes(m)
+const isFrog=m=>frogs.includes(m)||m===17||m===18
 let lastFrog=0,lastOther=1,arrivals=0
 function bike([m]){
  return `<svg class="bike" viewBox="0 0 100 100" aria-label="${models[m][0]}"><image href="fleet/${m}.webp" width="100" height="100"/></svg>`
@@ -32,11 +33,12 @@ function choose(i){
 }
 function showroom(){
  const m=car[0],frog=isFrog(m)
- const group=frog?frogs:[1,2,3,4]
+ const family=[...frogs,...(book().away?[17]:[]),...(book().dawn?[18]:[])]
+ const group=frog?family:[1,2,3,4]
  const hint='我的车不参与配对。点两辆同款车，最多拐两次。'
  return `<div class="showroom"><div class="preview"><h2>${models[m][0]}</h2><small>${models[m][1]}</small>${bike(car)}<div class="plate">尾号 ${plate}</div></div>
  <div class="catalog"><div class="families">
- <button aria-pressed="${frog}" onclick="choose(lastFrog)">奶蛙系列 · 9</button>
+ <button aria-pressed="${frog}" onclick="choose(lastFrog)">奶蛙系列 · ${family.length}</button>
  <button aria-pressed="${!frog}" onclick="choose(lastOther)">其他车型 · 4</button></div>
  <div class="models ${frog?'frogs':'others'}">${group.map(i=>`<button aria-pressed="${i===m}" onclick="choose(${i})">${bike([i,0])}${models[i][0]}</button>`).join('')}</div>
  <small>${hint}</small></div></div>`

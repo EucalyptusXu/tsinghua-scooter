@@ -65,6 +65,7 @@ with sync_playwright() as p:
  print(ev("""()=>{
    difficult=true;start(4)
    const startCount=total()
+   parade=true; // Isolate combo effects from random discoveries.
    for(let i=1;i<=15;i++){
     chainAt=performance.now()
     playPair()
