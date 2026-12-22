@@ -94,7 +94,7 @@ function spend(i){
 function activate(i){
  if(mode!=='market'||blocked(i))return
  if(i===3){
-   exitMarket();unselect();targeting=true;$('#aim').hidden=false
+   exitMarket();unselect();targeting=true;$('#targetBar').hidden=false
    $('#view').classList.add('aiming');return
  }
  const hint=i===0?lot.hint():null
@@ -122,7 +122,7 @@ function activate(i){
  update();ping(830)
 }
 function cancelTarget(){
- targeting=false;$('#aim').hidden=true;$('#view').classList.remove('aiming')
+ targeting=false;$('#targetBar').hidden=true;$('#view').classList.remove('aiming')
 }
 function removeBike(i){
  cancelTarget()

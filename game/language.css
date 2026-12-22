@@ -123,3 +123,8 @@
  :lang(en) .match .scoreboard{font-size:14px;gap:6px;padding-right:8px}
  :lang(en) .match .place{padding-inline:8px}
 }
+@media(max-width:380px){
+ :lang(en) .garage .line select{padding-inline:5px;font-size:12px}
+ :lang(en) .layers:has(#rearPreview:not(:empty)) #rushMeter div{width:15px}
+ :lang(en) .layers:has(#rearPreview:not(:empty)) #rushMeter{font-size:9px;padding-inline:3px}
+}

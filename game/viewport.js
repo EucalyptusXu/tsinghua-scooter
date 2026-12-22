@@ -18,7 +18,10 @@ function resizeBoard(value,anchor){
  const sideGate=lot.ring&&lot.destination[1]>0&&lot.destination[1]<rows
  const compact=lot.ring&&h<=540&&w>=490
  const portrait=portraitMap()&&w<h
- const top=portrait&&lot.ring?(sideGate?104:112):compact?76:lot.ring?Math.max(h*.125,w<=600?106:82):0
+ // Two HUD rows plus a notice. On the hard northeast route the
+ // event countdown sits directly above the exit and needs another line.
+ const phoneTop=lot.twin&&lot.hard&&lot.variant===0?150:132
+ const top=portrait&&lot.ring?phoneTop:compact?76:lot.ring?Math.max(h*.125,w<=600?106:82):0
  const bottom=portrait&&lot.ring?(sideGate?76:96):compact?68:lot.ring?Math.max(h*.16,w<=600?104:80):0
  if(sideGate)pitch=Math.min(pitch,(width-30*zoom)/ (cols+1))
  let unit=lot.ring?(h-top-bottom)*zoom/rows:lot.dining?height*(tall?Math.min(.056,(Math.min(.865,1-88/h)-78/h)/13):0.082):height*(tall ? 0.058 : 0.095)
@@ -32,8 +35,8 @@ function resizeBoard(value,anchor){
  let center=portrait&&tall&&!lot.ring&&!lot.dining ? .5+21/h:lot.ring ? 0.5+(top-bottom)/(2*h):lot.dining?(tall ? Math.min(.865,1-88/h)-rows*.5*unit/height : 0.50):tall ? 0.542 : 0.608
  if(lot.layered){
    const short=h<450
-   const above=short?74:lot.ring?(sideGate?109:129):lot.dining?108:Math.max(134,h*.235)
-   const below=short?66:sideGate?74:100
+   const above=short?74:lot.ring?(portrait?phoneTop:sideGate?109:129):lot.dining?108:Math.max(134,h*.235)
+   const below=short?66:sideGate?74:portrait&&lot.ring?Math.max(100,Math.min(120,h*.13)):100
    const space=Math.max(80,h-above-below)
    unit=space*zoom/rows
    pitch=Math.min((width-(sideGate?64:12)*zoom)/cols,unit*1.28)

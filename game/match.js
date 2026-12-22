@@ -37,9 +37,10 @@ function start(stage=level,match=null,moon=false){
  </div></div></div>
  ${lot.layered?'<div id="rearPreview" role="status"></div>':''}
  <aside><span id="combo"></span><span id="message" role="status"></span></aside>
- <button id="aim" hidden onclick="cancelTarget()">点一辆车挪走 · 取消 ×</button>
  <div id="permit" hidden><img src="goods/1.webp" alt="">禁止停车 <span></span></div>
- <div id="raceEvent"></div><footer><div class="tools"><button onclick="market()"><img src="goods/store.svg" alt="">商店</button><button onclick="market('bag')"><img src="goods/bag.svg" alt="">背包</button></div>
+ <div id="raceEvent"></div><footer>
+ <div id="targetBar" hidden><span role="status">点一辆车挪走</span><button id="aim" onclick="cancelTarget()">取消</button></div>
+ <div class="tools"><button onclick="market()"><img src="goods/store.svg" alt="">商店</button><button onclick="market('bag')"><img src="goods/bag.svg" alt="">背包</button></div>
  ${ring?'<canvas id="mini" width="240" height="176" aria-label="关卡小地图，点门区定位，点中心复位" onclick="focusGate(event)"></canvas>':''}
  ${ring?'<button id="locate" onclick="focusCar()" aria-label="放大并定位我的车">⊕ 定位我的车<span></span></button>':''}
  <button id="leave" class="gold" hidden onclick="leaveForClass()">${['','开出去上课','回去午睡','骑去李兆基','骑车回寝'][level]} →</button>
@@ -52,6 +53,9 @@ function start(stage=level,match=null,moon=false){
    lot.origin=[start%cols+.5,lot.depth-.5]
    lot.destination=[exit%cols+.5,ring?-.6:rows+.6]
  }
+ // Keep transient notices on the opposite side from a north-facing exit.
+ if(ring&&lot.destination[1]<0&&lot.destination[0]<cols/2)$('.match').classList.add('noticeRight')
+ if(!ring&&lot.destination[0]<cols/2)$('.match').classList.add('exitLeft')
  if(night)nightSetup()
  else initCrowd()
  mode='play';soundtrack.scene('play');campus();bindMap();paint()

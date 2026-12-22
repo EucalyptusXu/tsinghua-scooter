@@ -35,8 +35,8 @@ const word=s=>Object.hasOwn(englishCopy,s)?englishCopy[s]:s
 function english(s){
  if(!/[\u3400-\u9fff]/.test(s))return s
  if(Object.hasOwn(englishCopy,s))return englishCopy[s]
- if(s.startsWith('选同一难度，从宿舍连过四关'))return 'Clear all four levels in order on one difficulty. A loss, retry, refresh or return home ends the run. Use one item per level. We rank your best total play time, score, longest combo and fewest pairs separately. Ties use fewer pairs for time, faster time for score or pairs, and higher score for combos. Earlier entries win remaining ties.'
- if(s.startsWith('本机身份'))return 'Local profile · '+(s.match(/骑士 (\S+?)。/)?.[1]||'ID assigned on your first run')+'. You can change your name. Switching devices or clearing site data loses this profile.'
+ if(s.startsWith('选同一难度，从宿舍连过四关'))return 'Clear all four levels in order on one difficulty. A loss, retry, refresh or return home ends the run. You can use one item per level. Each board keeps your personal best. Tied for time? Fewer pairs wins. Tied for score or pairs? The faster run wins. For combos, the higher score wins. If you’re still tied, the earlier run wins.'
+ if(s.startsWith('本机身份'))return 'Browser profile · '+(s.match(/骑士 (\S+?)。/)?.[1]||'ID assigned on your first run')+'. You can change your name. Your profile stays on this device. Clearing site data erases it.'
  if(s.startsWith('还差 · '))return 'Still needed · '+s.slice(5).split('、').map(word).join(', ')
  if(s.startsWith('✦')&&s.includes('奇遇录'))return '✦ '+word(s.split(' · ')[1].replace(/✦/g,'').trim())+' ✦'
  if(s.startsWith('豆角 · '))return 'Bean · '+english(s.slice(5))
@@ -44,10 +44,10 @@ function english(s){
  if(s.includes('，后面是'))return s.split('，后面是').map(word).join(', behind it: ')
  if(s.includes('，点击画面翻页'))return word(s.split('，')[0])+'. Tap the picture to continue.'
  if(s.includes('快消一对！'))return s.split(' · ')[0].split('、').map(word).join(' & ')+' · Match a pair!'
- if(s.includes('小心再堵'))return 'Risk of blockage'+(s.includes('|')?' · '+english(s.split('|')[1].trim()):'')
+ if(s.includes('小心再堵'))return s.includes('|')?'⚠ '+english(s.split('|')[1].trim()):'Exit may close!'
  if(s.includes(' · 等待人潮散去'))return word(s.split(' · ')[0])+' · Waiting for traffic'
  if(s.endsWith(' 已放入背包'))return word(s.split(' 已放入背包')[0])+' added to your bag.'
- if(s.startsWith('我 · 第'))return s.replace('我 · 第 ','My rank · #').replace(' 名','').replace('距上一名 ','Gap: ').replace('同成绩，先提交者在前','Tie: first submission wins').replace(/同成绩，按(.+)排序/,(_,k)=>'Tie: '+word(k)).replace(/ (秒|分|对|连击)/g,(_,unit)=>metricUnit[unit])
+ if(s.startsWith('我 · 第'))return s.replace('我 · 第 ','My rank · #').replace(' 名','').replace('距上一名 ','Gap: ').replace('同成绩，先提交者在前','Tie: first submission wins').replace(/同成绩，按(.+)排序/,(_,k)=>'Tie: '+word(k)).replace(/([\d,.]+) (秒|分|对|连击)/g,(_,v,u)=>metricText(v,u))
  if(s.startsWith('第 ')&&s.includes(' 页，共'))return s.replace(/第 (\d+) 页，共 (\d+) 页/,'Page $1 of $2')
  if(s.includes(' · 第 ')&&s.endsWith(' 页'))return word(s.split(' · ')[0])+' · Page '+s.match(/\d+/)[0]
  for(const [pattern,render] of copyPatterns){
@@ -56,21 +56,29 @@ function english(s){
  }
  return s
 }
-const metricUnit={'秒':'s','分':' pts','对':' pairs','连击':' combo'}
+function countText(n,unit){
+ return n+' '+unit+(String(n)==='1'?'':'s')
+}
+function metricText(n,unit){
+ if(unit==='对')return countText(n,'pair')
+ if(unit==='连击')return n+'-hit combo'
+ if(unit==='秒')return n+'s'
+ return n+(n==='1'?' pt':' pts')
+}
 const copyPatterns=[
- [/^(\d+) 连击 ×(.+)$/, (n,v)=>n+' combo ×'+v],
- [/^(继续|[1-4]) · (紫荆宿舍|紫荆食堂|六教|李兆基大楼)$/, (n,v)=>(n==='继续'?'Next':n)+' · '+word(v)],
+ [/^(\d+) 连击 ×(.+)$/, (n,v)=>n+'-hit combo ×'+v],
+ [/^(继续|[1-4]) · (紫荆宿舍|紫荆食堂|六教|李兆基大楼)$/, (n,v)=>(n==='继续'?'Next':n)+' · '+shortPlace[v]],
  [/^(奶蛙系列|其他车型) · (\d+)$/, (v,n)=>word(v)+' · '+n],
  [/^下一关 · (.+) →$/,v=>'Next · '+word(v)+' →'],
- [/^消除 (\d+) 对 · 最高 (\d+) 连击$/, (a,b)=>a+' pairs · Best combo '+b],
- [/^([\d,.]+) (秒|分|对|连击)$/, (v,u)=>v+metricUnit[u]],
+ [/^消除 (\d+) 对 · 最高 (\d+) 连击$/, (a,b)=>countText(a,'pair')+' · Best combo '+b],
+ [/^([\d,.]+) (秒|分|对|连击)$/, metricText],
  [/^试听 (\d+) 连击$/,v=>'Preview ×'+v],
- [/^积分 ([\d,]+)$/,n=>n+' credits'],
- [/^([\d,]+) 积分$/,n=>n+' credits'],
+ [/^积分 ([\d,]+)$/,n=>countText(n,'credit')],
+ [/^([\d,]+) 积分$/,n=>countText(n,'credit')],
  [/^持有 (\d+)$/,n=>'Owned: '+n],
  [/^花费 ([\d,]+) 积分购买 1 件？$/,n=>'Buy one for '+n+' credits?'],
  [/^购买后余额 ([\d,]+) 积分$/,n=>'Balance after purchase: '+n],
- [/^(经典榜 · )?(\d+) 人通关$/, (old,n)=>(old?'Archive · ':'')+n+' finishers'],
+ [/^(经典榜 · )?(\d+) 人通关$/, (old,n)=>(old?'Archive · ':'')+countText(n,'finisher')],
  [/^(普通|困难) · 四关个人最佳$/,v=>word(v)+' · Personal bests'],
  [/^清华园的一天\s*·\s*(.*)$/,n=>'A day at Tsinghua · '+n],
  [/^清华园手记\s*✦\s*(.*)$/,n=>'Campus secrets ✦ '+n],
@@ -79,18 +87,18 @@ const copyPatterns=[
  [/^(0\d)\s+(.+)$/, (n,v)=>n+' · '+(v==='？？？'?'???':word(v))],
  [/^([✓○])\s+(.+)$/, (mark,v)=>mark+' '+word(v)],
  [/^(.+?)\s+(\d+\/50)$/, (v,n)=>word(v)+' '+n],
- [/^奶蛙们顺路帮你挪走了 (\d+) 对车！$/,n=>'The frogs took '+n+' pairs with them!'],
- [/^发现黄色生物！奶蛙出逃 · 带走 (\d+) 对车$/,n=>'Frog escape! '+n+' pairs gone'],
- [/^从(.*?)出发，绕楼去(.*)$/, (a,b)=>word(a)+' → '+word(b)+' gate'],
- [/^(.*?)有同学在挪车$/,v=>'Scooter moving · '+word(v)],
+ [/^奶蛙们顺路帮你挪走了 (\d+) 对车！$/,n=>'The frogs took '+countText(n,'pair')+' with them!'],
+ [/^发现黄色生物！奶蛙出逃 · 带走 (\d+) 对车$/,n=>'Frog escape! '+countText(n,'pair')+' gone'],
+ [/^从(.*?)出发，绕楼去(.*)$/, (a,b)=>word(a)+' → '+word(b)],
+ [/^(.*?)有同学在挪车$/,v=>'Scooter moved · '+word(v)],
  [/^这对能拿 (\d+) 分起$/,n=>'At least '+n+' pts for this pair.'],
  [/^(观察|名牌|保护|冻结|免疫|冷却) (\d+)秒$/, (v,n)=>word(v)+' '+n+'s'],
- [/^拥堵 (\d+%)$/,n=>'Traffic '+n],
- [/^10 连击 · 人潮免疫 (\d+) 秒$/,n=>'10 combo · Rush shield '+n+'s'],
- [/^(\d+) 连击 · 校园畅通，(\d+) 辆车离开$/, (n,v)=>n+' combo · '+v+' riders left'],
+ [/^拥堵 (\d+%)$/,n=>'Congestion '+n],
+ [/^10 连击 · 人潮免疫 (\d+) 秒$/,n=>'10-hit combo · Rush shield '+n+'s'],
+ [/^(\d+) 连击 · 校园畅通，(\d+) 辆车离开$/, (n,v)=>n+'-hit combo · '+countText(v,'rider')+' left'],
  [/^人潮散去 · (\d+) 辆车停入$/,n=>'Rush over · '+n+' parked'],
  [/^(.+) · 步行入场$/,v=>word(v)+' · On foot'],
- [/^(.+) · (\d+) 辆$/, (v,n)=>word(v)+' · '+n+' riders'],
+ [/^(.+) · (\d+) 辆$/, (v,n)=>word(v)+' · '+countText(n,'rider')],
  [/^3 秒后有(.+)$/,v=>word(v)+' in 3s'],
  [/^(.+) · (\d+) 秒(后)?$/, (v,n,soon)=>word(v)+(soon?' in ':' · ')+n+'s']
 ]

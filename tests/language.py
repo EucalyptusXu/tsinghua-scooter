@@ -45,6 +45,12 @@ with sync_playwright() as p:
       ...Object.values(frogEvents).flat(2),...models.flat()]
       .filter(s=>s&&/[\u3400-\u9fff]/.test(english(s+'')))""")
     assert not missing, missing
+    assert ev('''()=>['北侧有同学在挪车','南侧有同学在挪车','1 人通关','2 人通关',
+      '1 对','2 对','5 连击','1 积分','2 积分'].map(english)''') == [
+        'Scooter moved · North', 'Scooter moved · South', '1 finisher', '2 finishers',
+        '1 pair', '2 pairs', '5-hit combo', '1 credit', '2 credits']
+    assert ev('''()=>['四关记录校验失败','榜单暂时不可用，请稍后重试'].every(
+        key=>english(key)!==key)''')
     for panel in ['help()', 'market()', "market('bag')", 'journal()', 'diary()']:
         ev(panel)
         check_english()
@@ -84,7 +90,7 @@ with sync_playwright() as p:
         check_english()
         ev('resume()')
     ev("""ranking={profile:{name:'普通',school:'日记',title:'清华园骑士',id:1},
-        earned:['清华园骑士'],records:{},rows:[{name:'普通',school:'日记',title:'清华园骑士',player:1,time:2700}]}
+        earned:['清华园骑士'],pending:'四关记录校验失败',records:{},rows:[{name:'普通',school:'日记',title:'清华园骑士',player:1,time:2700}]}
         renderRank()""")
     check_english()
     assert page.inner_text('.stand.s0 strong') == '普通'

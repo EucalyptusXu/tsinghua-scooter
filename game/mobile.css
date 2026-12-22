@@ -290,15 +290,97 @@ body:has(#nl-badge-frame) {background-color:#ffedc8}
 .layers #tiles .tile.stacked:is(.chosen,.clue):before{z-index:4}
 
 @media(max-width:600px) and (orientation:portrait){
- .layers.match:not(.meal):has(#rushMeter) aside,
- .layers.match:not(.meal) #campusRadio{top:auto;bottom:1.6%;justify-content:flex-end;right:2%}
- .layers.match:not(.meal) #campusRadio{left:auto;transform:none;max-width:46vw;white-space:normal}
- .layers.match:not(.meal) #campusRadio:not(:empty):before{display:none}
- .layers.match:not(.meal) aside span{max-width:46vw;white-space:normal;text-align:center}
- .layers.match:not(.meal) footer .tools{margin-right:auto}
  .layers.match:not(.meal):has(#leave:not([hidden])) aside,
  .layers.match:not(.meal):has(#leave:not([hidden])) #campusRadio{display:none}
  .layers.ring #exit:not(.sideExit){font-size:10px}
- .layers.ring:has(#rushMeter) aside{justify-content:flex-start;top:calc(1% + 70px)}
- .layers.ring aside #message{white-space:normal;max-width:41vw}
+}
+
+/* Reserve the board's center for the north exit. Short messages and traffic
+   alerts take turns in one lane. Neither can intercept a tap. */
+.match:has(#campusRadio:not(:empty)) aside,
+.match:has(.aiming) aside{visibility:hidden}
+.match:has(#campusRadio:not(:empty)) #mine b,
+.match:has(#campusRadio:not(:empty)) .scoreboard[data-speech]:after{visibility:hidden}
+@media(max-width:600px) and (orientation:portrait){
+ .match:not(.ring) footer .tools{margin-right:auto}
+ .match:not(.ring):has(#rushMeter) aside,
+ .match:not(.ring) #campusRadio:not(:empty){
+  inset:auto 2% 1.6% auto;transform:none;max-width:calc(96vw - 108px);
+  justify-content:flex-end;flex-wrap:wrap;gap:3px;white-space:normal;text-align:center
+ }
+ .match:not(.ring) aside span{white-space:normal;max-width:100%;text-align:center}
+ .match:not(.ring):has(#leave:not([hidden])) :is(aside,#campusRadio),
+ .match:not(.ring):has(.aiming) #campusRadio{inset:calc(1% + 83px) 2% auto auto}
+ .match.ring:has(#rushMeter) aside,
+ .match.ring #campusRadio:not(:empty){
+  inset:calc(1% + 76px) auto auto 2%;transform:none;
+  max-width:calc(48% - 46px);justify-content:flex-start;flex-wrap:wrap;gap:2px;
+  white-space:normal;line-height:1.15;text-align:center
+ }
+ .match.ring.noticeRight:has(#rushMeter) aside,
+ .match.ring.noticeRight #campusRadio:not(:empty){
+  left:auto;right:2%;top:calc(1% + 84px);justify-content:flex-end
+ }
+ .match.ring:has(#rushMeter) aside span{max-width:100%;white-space:normal;line-height:1.15}
+ .match.ring #campusRadio:not(:empty){padding:3px 5px;font-size:10px}
+ .match.ring #campusRadio:not(:empty):before{display:none}
+ .match.ring aside:has(#message:not(:empty)) #combo{display:none}
+ .match.ring #signal:not(:empty){inset:calc(1% + 84px) 2% auto auto;transform:none;max-width:calc(48% - 46px);white-space:normal;font-size:10px;line-height:1.1;padding:3px 5px}
+ .match.ring:has(.comboArt) .comboArt{
+  top:calc(1% + 84px);left:2%;transform:none;max-width:calc(48% - 46px);font-size:10px;
+  padding:3px 6px;gap:2px;justify-content:center;white-space:normal;text-align:center
+ }
+ .match.ring:not(.noticeRight):not(:has(#signal:not(:empty))):has(.comboArt) .comboArt{left:auto;right:2%}
+ .match.ring .comboArt em{display:none}
+ .match.ring .comboArt strong{font-size:11px}
+ .match.ring .comboArt img{width:22px;height:21px}
+ .match.ring:has(.comboArt) #campusRadio:not(.alarm,.arrival){visibility:hidden}
+ .layers:not(.ring) #exit{top:calc(100% + min(20px,var(--unit)*.5))}
+ .match:not(.ring):has(.comboArt) .comboArt{
+  inset:auto 2% 2% auto;max-width:calc(96vw - 110px);transform:none;
+  white-space:normal;font-size:11px
+ }
+ .match:not(.ring):has(.comboArt) #campusRadio:not(.alarm,.arrival){visibility:hidden}
+ .match:not(.ring):has(#leave:not([hidden])) .comboArt{bottom:auto;top:calc(1% + 84px)}
+ .match:not(.ring):has(#leave:not([hidden])):has(.comboArt) #mine b{visibility:hidden}
+}
+@media(orientation:landscape) and (max-height:540px){
+ .twin:has(#signal:not(:empty)) #mine b{visibility:hidden}
+ .ring:not(.twin) #mine[data-door] b{display:none}
+ .ring:not(.twin) #locate:not([hidden]){
+  display:block;margin-left:auto;max-width:29vw;font-size:11px;padding:4px 8px;white-space:normal;
+  background:#7045ad;color:white;box-shadow:0 2px var(--ink)
+ }
+ .ring:not(.twin) #locate span{display:block;color:#ffe88b}
+ .ring:not(.twin) footer{justify-content:flex-start}
+ .ring:not(.twin) #mini{order:3}
+ .ring:not(.twin) #leave{margin-left:auto}
+ .match.ring:has(.comboArt) .comboArt{
+  top:calc(1% + 76px);left:auto;right:2%;max-width:calc(48vw - 50px);
+  transform:none;font-size:10px
+ }
+ .match.ring:has(.comboArt) .comboArt em{display:none}
+ .ring:not(.twin):has(#rushMeter) aside,
+ .ring:not(.twin) #campusRadio:not(:empty){
+  inset:calc(1% + 69px) auto auto 2%;transform:none;max-width:calc(48vw - 54px);
+  justify-content:flex-start
+ }
+}
+@media(min-width:601px) and (min-height:541px){
+ .match .comboArt{left:2%;bottom:auto;top:calc(2% + 100px);transform:none;font-size:13px}
+ .match:has(.comboArt) #campusRadio:not(.alarm,.arrival){visibility:hidden}
+ .match.ring #campusRadio:not(:empty){left:2%;transform:none;max-width:calc(48% - 55px);white-space:normal}
+}
+
+@media(min-width:781px) and (max-width:960px) and (min-height:541px){
+ .hard:not(.meal) .tools button{width:48px;height:48px}
+ .hard.ring #time{font-size:20px;padding:3px 12px}
+}
+
+@media(orientation:landscape){
+ .match.exitLeft footer:has(#targetBar:not([hidden])){justify-content:flex-end}
+ .match.exitLeft:not(.meal).hard footer:not(:has(#leave:not([hidden]))){justify-content:flex-end}
+}
+@media(orientation:landscape) and (min-width:601px) and (max-height:540px){
+ .match.hard:not(.ring) aside{top:calc(1% + 72px);bottom:auto;justify-content:flex-start}
 }
