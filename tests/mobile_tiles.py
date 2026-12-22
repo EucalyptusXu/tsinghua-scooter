@@ -119,6 +119,24 @@ with sync_playwright() as p:
     assert ev('pairs===1&&score===120&&selected===null')
     print('Building 6: one-turn match scores exactly once')
 
+    for hard in [False, True]:
+        for stage in range(1, 5):
+            ev('''([hard,stage])=>{
+              difficult=hard
+              start(stage)
+              resizeBoard(1)
+              crowd.next=crowd.grace=1e6
+            }''', [hard, stage])
+            bottom = ev('''()=>lot.cells.flatMap((m,i)=>
+              m!=null && i>=lot.cells.length-lot.cols ? [i] : [])''')
+            assert bottom, (hard, stage)
+            for i in {bottom[0], bottom[-1]}:
+                slip(i, 0, 8)
+                assert ev('selected') == i, (hard, stage, i)
+                page.touchscreen.tap(*pos(i))
+                assert ev('selected===null')
+    print('Normal and hard: both ends of the bottom row OK')
+
     for w,h in [(375,667),(393,671)]:
         page.set_viewport_size(dict(width=w, height=h))
         ev('difficult=true;start(2);resizeBoard(1)')
