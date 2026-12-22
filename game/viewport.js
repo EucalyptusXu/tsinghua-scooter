@@ -24,7 +24,8 @@ function resizeBoard(value,anchor){
  const top=portrait&&lot.ring?phoneTop:compact?76:lot.ring?Math.max(h*.125,w<=600?106:82):0
  const bottom=portrait&&lot.ring?(sideGate?76:96):compact?68:lot.ring?Math.max(h*.16,w<=600?104:80):0
  if(sideGate)pitch=Math.min(pitch,(width-30*zoom)/ (cols+1))
- let unit=lot.ring?(h-top-bottom)*zoom/rows:lot.dining?height*(tall?Math.min(.056,(Math.min(.865,1-88/h)-78/h)/13):0.082):height*(tall ? 0.058 : 0.095)
+ // Leave the first row of the hard canteen below both zoom buttons.
+ let unit=lot.ring?(h-top-bottom)*zoom/rows:lot.dining?height*(tall?Math.min(.056,(Math.min(.865,1-88/h)-90/h)/13):0.082):height*(tall ? 0.058 : 0.095)
  if(lot.hard&&!lot.ring)unit*=lot.dining?(tall?13:9)/rows:(tall?10:5)/rows
  // Reduce surplus space on the longer axis without shrinking the bikes.
  if(pitch>unit)pitch=unit+(pitch-unit)*.6
@@ -86,24 +87,47 @@ function bindMap(){
  v.onpointerdown=e=>{
    if(!points.size)blockClick=false
    const p=local(e)
-   points.set(e.pointerId,{...p,origin:p})
+   const touchGrid=e.pointerType==='touch'&&e.target.closest('#tiles')
+   const tile=touchGrid?e.target.closest('.tile'):null
+   points.set(e.pointerId,{...p,origin:p,tile})
    if(points.size>1)blockClick=true
-   e.target.setPointerCapture(e.pointerId)
+   // A parked bike can be replaced while the finger is down.
+   const capture=touchGrid?v:e.target
+   capture.setPointerCapture(e.pointerId)
+ }
+ const moved=(point,p,e)=>{
+   const limit=e.pointerType==='touch'?(zoom===1?24:14):7
+   return Math.hypot(p.x-point.origin.x,p.y-point.origin.y)>limit
  }
  v.onpointermove=e=>{
    const prev=points.get(e.pointerId)
    if(!prev)return
    const p=local(e),other=[...points.values()].find(a=>a!==prev)
-   if(Math.hypot(p.x-prev.origin.x,p.y-prev.origin.y)>7)blockClick=true
+   if(moved(prev,p,e))blockClick=true
    if(other){
      const dist=a=>Math.max(1,Math.hypot(a.x-other.x,a.y-other.y))
      resizeBoard(zoom*dist(p)/dist(prev),other)
-   }else if(blockClick){
+   }else if(blockClick&&zoom>1){
      dragX+=p.x-prev.x;dragY+=p.y-prev.y;resizeBoard(zoom)
    }
    Object.assign(prev,p)
  }
- v.onpointerup=v.onpointercancel=v.onlostpointercapture=e=>points.delete(e.pointerId)
- v.addEventListener('click',e=>{if(blockClick&&e.detail)e.stopPropagation()},true)
+ v.onpointerup=e=>{
+   const point=points.get(e.pointerId)
+   points.delete(e.pointerId)
+   if(!point?.tile)return
+   // Mobile browsers may drop click after a small slip. Activate once on
+   // release, checking the actual hit underneath the captured pointer.
+   const tap=!blockClick&&!moved(point,local(e),e)
+   blockClick=true
+   if(tap&&document.elementFromPoint(e.clientX,e.clientY)?.closest('.tile')===point.tile)
+     point.tile.click()
+ }
+ v.onpointercancel=v.onlostpointercapture=e=>{
+   if(points.delete(e.pointerId))blockClick=true
+ }
+ v.addEventListener('click',e=>{
+   if(blockClick&&(e.detail||e.pointerType==='touch'))e.stopPropagation()
+ },true)
 }
 window.onresize=()=>{if(document.getElementById('field'))resizeBoard(zoom)}
